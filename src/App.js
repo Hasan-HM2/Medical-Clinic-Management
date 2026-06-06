@@ -1,25 +1,32 @@
-import logo from './logo.svg';
-import './App.css';
+import "./App.css";
+import { Route, Routes } from "react-router-dom";
+
+// Components
+import Dashboard from "./pages/Dashboard";
+import Appointments from "./pages/Appointments";
+import Login from "./pages/Login";
+import Patients from "./pages/Patients";
+import Notfound from "./pages/Notfound";
+import MainLayout from './components/MainLayout'
 
 function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
-  );
+	return (
+		<div className="App">
+			<Routes>
+				<Route path="/login" element={<Login />} />
+
+				<Route path="/" element={<MainLayout />}>
+					<Route index element={<Dashboard />} /> {/** الصفحة الرئيسية للمسار */}
+					<Route path="/appointments" element={<Appointments />} />
+					<Route path="/patients" element={<Patients />} />
+				</Route>
+
+
+				{/* Not found page */}
+				<Route path="*" element={<Notfound />} />
+			</Routes>
+		</div>
+	);
 }
 
 export default App;
