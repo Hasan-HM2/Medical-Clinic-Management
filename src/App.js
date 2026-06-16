@@ -1,32 +1,42 @@
-import "./App.css";
-import { Route, Routes } from "react-router-dom";
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
 
-// Components
-import Dashboard from "./pages/Dashboard";
-import Appointments from "./pages/Appointments";
+// Layouts & Protected Route
+import MainLayout from "./components/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+// Pages
 import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
 import Patients from "./pages/Patients";
-import Notfound from "./pages/Notfound";
-import MainLayout from './components/MainLayout'
+import Appointments from "./pages/Appointments";
 
 function App() {
-	return (
-		<div className="App">
-			<Routes>
-				<Route path="/login" element={<Login />} />
+    return (
+        <AuthProvider>
+            <BrowserRouter>
+                <Routes>
+                    {/* المسارات العامة (متاحة للجميع) */}
+                    <Route path="/login" element={<Login />} />
 
-				<Route path="/" element={<MainLayout />}>
-					<Route index element={<Dashboard />} /> {/** الصفحة الرئيسية للمسار */}
-					<Route path="/appointments" element={<Appointments />} />
-					<Route path="/patients" element={<Patients />} />
-				</Route>
+                    {/* المسارات المحمية (لا يمكن دخولها بدون تسجيل دخول) */}
+                    <Route element={<ProtectedRoute />}>
+                        <Route element={<MainLayout />}>
+                            {/* تحويل المسار الفارغ تلقائياً إلى الـ Dashboard */}
+                            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                            <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/patients" element={<Patients />} />
+                            <Route path="/appointments" element={<Appointments />} />
+                        </Route>
+                    </Route>
 
-
-				{/* Not found page */}
-				<Route path="*" element={<Notfound />} />
-			</Routes>
-		</div>
-	);
+                    {/* في حال كتابة مسار خاطئ */}
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+            </BrowserRouter>
+        </AuthProvider>
+    );
 }
 
 export default App;
