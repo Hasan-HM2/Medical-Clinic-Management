@@ -37,7 +37,7 @@ export default function Navbar() {
         justifyContent: "space-between",
         alignItems: "center",
         width: "100%",
-        px: 3, 
+        px: 3,
       }}
     >
       {/* القسم الأيسر: عنوان الصفحة الحالية ديناميكياً */}
@@ -55,28 +55,27 @@ export default function Navbar() {
 
       {/* القسم الأيمن: بيانات المستخدم الحالي وزر تسجيل الخروج */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        
         {/* عرض اسم المستخدم المسجل مع صورة رمزية (Avatar) */}
         {user && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Avatar 
-              sx={{ 
-                width: 32, 
-                height: 32, 
-                bgcolor: "rgba(255, 255, 255, 0.2)", 
+            <Avatar
+              sx={{
+                width: 32,
+                height: 32,
+                bgcolor: "rgba(255, 255, 255, 0.2)",
                 fontSize: "14px",
                 fontWeight: "bold",
-                color: "#fff"
+                color: "#fff",
               }}
             >
               {user.username.charAt(0).toUpperCase()}
             </Avatar>
-            <Typography 
-              variant="body2" 
-              sx={{ 
-                color: "#fff", 
+            <Typography
+              variant="body2"
+              sx={{
+                color: "#fff",
                 fontWeight: 500,
-                textTransform: "capitalize"
+                textTransform: "capitalize",
               }}
             >
               {user.username}

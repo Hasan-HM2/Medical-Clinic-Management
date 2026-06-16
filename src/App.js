@@ -8,7 +8,6 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 // Pages
 import Login from "./pages/Login";
-import SignUp from "./pages/SignUp";
 import Dashboard from "./pages/Dashboard";
 import Patients from "./pages/Patients";
 import Appointments from "./pages/Appointments";
@@ -20,7 +19,6 @@ function App() {
                 <Routes>
                     {/* المسارات العامة (متاحة للجميع) */}
                     <Route path="/login" element={<Login />} />
-					<Route path="/signup" element={<SignUp />} />
 
                     {/* المسارات المحمية (لا يمكن دخولها بدون تسجيل دخول) */}
                     <Route element={<ProtectedRoute />}>

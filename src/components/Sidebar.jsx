@@ -15,7 +15,7 @@ import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 
 const navItems = [
-  { label: "Dashboard", path: "/", icon: <DashboardIcon /> },
+  { label: "Dashboard", path: "/dashboard", icon: <DashboardIcon /> },
   { label: "Patients", path: "/patients", icon: <PeopleIcon /> },
   { label: "Appointments", path: "/appointments", icon: <CalendarMonthIcon /> },
 ];
