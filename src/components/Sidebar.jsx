@@ -1,134 +1,209 @@
-import { Link, useLocation } from "react-router-dom";
-
-// MUI
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
+import React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
+import {
+  Box,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Typography,
+  Divider,
+  Drawer,
+} from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import PeopleIcon from "@mui/icons-material/People";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
-import Divider from "@mui/material/Divider";
-import Typography from "@mui/material/Typography";
-import Box from "@mui/material/Box";
+import PeopleIcon from "@mui/icons-material/People";
+import EventNoteIcon from "@mui/icons-material/EventNote";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 
-const navItems = [
-  { label: "Dashboard", path: "/dashboard", icon: <DashboardIcon /> },
-  { label: "Patients", path: "/patients", icon: <PeopleIcon /> },
-  { label: "Appointments", path: "/appointments", icon: <CalendarMonthIcon /> },
-];
+export const DRAWER_WIDTH = 260;
 
-const buttonSx = {
-  borderRadius: "10px",
-  mx: 0.5,
-  transition: "all 0.2s ease",
-  "&.Mui-selected": {
-    backgroundColor: "rgba(255,255,255,0.18)",
-    boxShadow: "inset 3px 0 0 #fff",
-  },
-  "&.Mui-selected:hover": {
-    backgroundColor: "rgba(255,255,255,0.22)",
-  },
-  "&:hover": {
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-};
-
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen, onClose }) {
+  const { user } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
+  const navigate = useNavigate();
 
-  return (
+  const menuByRole = {
+    admin: [
+      { text: t("dashboard"), path: "/", icon: <DashboardIcon /> },
+      { text: t("clinics"), path: "/clinics", icon: <LocalHospitalIcon /> },
+      { text: t("patients"), path: "/patients", icon: <PeopleIcon /> },
+      {
+        text: t("appointments"),
+        path: "/appointments",
+        icon: <EventNoteIcon />,
+      },
+      { text: t("accounts"), path: "/accounts", icon: <ManageAccountsIcon /> },
+    ],
+    doctor: [
+      {
+        text: t("doctorPortal"),
+        path: "/doctor",
+        icon: <MedicalServicesIcon />,
+      },
+    ],
+    patient: [
+      {
+        text: t("patientPortal"),
+        path: "/patient",
+        icon: <CalendarMonthIcon />,
+      },
+    ],
+  };
+
+  const items = menuByRole[user?.role] || [];
+
+  const handleNavigate = (path) => {
+    navigate(path);
+    if (onClose) onClose();
+  };
+
+  const drawerContent = (
     <Box
       sx={{
+        width: DRAWER_WIDTH,
+        minHeight: "100%",
+        bgcolor: "#0F172A",
+        color: "#F8FAFC",
         display: "flex",
         flexDirection: "column",
-        height: "100%",
-        color: "white",
+        p: 2,
       }}
     >
-      {/* Logo */}
       <Box
-        sx={{
-          height: "64px",
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          px: 2.5,
-          borderBottom: "1px solid rgba(255,255,255,0.1)",
-        }}
+        sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1.5, py: 2 }}
       >
-        <LocalHospitalIcon sx={{ fontSize: 28, color: "#93c5fd" }} />
+        <Box
+          sx={{
+            width: 38,
+            height: 38,
+            borderRadius: 2,
+            bgcolor: "primary.main",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <LocalHospitalIcon sx={{ color: "#fff" }} />
+        </Box>
         <Box>
-          <Typography
-            sx={{
-              fontWeight: 700,
-              fontSize: "14px",
-              lineHeight: 1.2,
-              letterSpacing: "0.02em",
-            }}
-          >
-            MediCenter
+          <Typography variant="h6" sx={{ lineHeight: 1.1, color: "#fff" }}>
+            {t("appName")}
           </Typography>
-          <Typography
-            sx={{ fontSize: "10px", color: "rgba(255,255,255,0.55)" }}
-          >
-            Management System
+          <Typography variant="caption" sx={{ color: "#94A3B8" }}>
+            {t("appSubtitle")}
           </Typography>
         </Box>
       </Box>
 
-      {/* Nav label */}
+      <Divider sx={{ borderColor: "rgba(255,255,255,0.08)", my: 1.5 }} />
+
       <Typography
+        variant="caption"
         sx={{
-          px: 3,
-          pt: 2.5,
-          pb: 0.5,
-          fontSize: "10px",
-          fontWeight: 600,
-          letterSpacing: "0.1em",
-          color: "rgba(255,255,255,0.4)",
-          textTransform: "uppercase",
+          color: "#64748B",
+          fontWeight: 700,
+          px: 2,
+          mb: 1,
+          letterSpacing: 1,
         }}
       >
-        Main Menu
+        {t("mainMenu")}
       </Typography>
 
-      {/* Nav items */}
-      <List component="nav" sx={{ px: 1, flexGrow: 1 }}>
-        {navItems.map(({ label, path, icon }) => (
-          <ListItem key={path} disablePadding sx={{ mb: 0.5 }}>
+      <List sx={{ flexGrow: 1 }}>
+        {items.map((item) => {
+          const isActive = location.pathname === item.path;
+          return (
             <ListItemButton
-              sx={buttonSx}
-              selected={location.pathname === path}
-              component={Link}
-              to={path}
+              key={item.path}
+              onClick={() => handleNavigate(item.path)}
+              sx={{
+                borderRadius: 2.5,
+                mb: 0.8,
+                bgcolor: isActive ? "primary.main" : "transparent",
+                color: isActive ? "#fff" : "#94A3B8",
+                "&:hover": {
+                  bgcolor: isActive ? "primary.dark" : "rgba(255,255,255,0.06)",
+                  color: "#fff",
+                },
+              }}
             >
-              <ListItemIcon
-                sx={{ minWidth: 38, color: "rgba(255,255,255,0.85)" }}
-              >
-                {icon}
+              <ListItemIcon sx={{ color: "inherit", minWidth: 40 }}>
+                {item.icon}
               </ListItemIcon>
               <ListItemText
-                primary={label}
+                primary={item.text}
                 primaryTypographyProps={{
-                  fontSize: "14px",
-                  fontWeight: location.pathname === path ? 600 : 400,
+                  fontWeight: isActive ? 600 : 500,
+                  fontSize: "0.95rem",
                 }}
               />
             </ListItemButton>
-          </ListItem>
-        ))}
+          );
+        })}
       </List>
 
-      {/* Footer */}
-      <Divider sx={{ borderColor: "rgba(255,255,255,0.1)" }} />
-      <Box sx={{ p: 2, textAlign: "center" }}>
-        <Typography sx={{ fontSize: "10px", color: "rgba(255,255,255,0.3)" }}>
-          v1.0.0
+      <Box
+        sx={{
+          p: 2,
+          borderRadius: 2.5,
+          bgcolor: "rgba(255,255,255,0.04)",
+          textAlign: "center",
+        }}
+      >
+        <Typography variant="caption" sx={{ color: "#64748B" }}>
+          MediCenter v2.5 • 2026
         </Typography>
       </Box>
+    </Box>
+  );
+
+  return (
+    <Box
+      component="nav"
+      sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}
+    >
+      {/* قائمة الجوال والتابلت: نترك anchor="left" ليقلبها stylis-plugin-rtl تلقائياً في العربية */}
+      <Drawer
+        variant="temporary"
+        anchor="left"
+        open={Boolean(mobileOpen)}
+        onClose={onClose}
+        ModalProps={{ keepMounted: true }}
+        sx={{
+          display: { xs: "block", md: "none" },
+          "& .MuiDrawer-paper": {
+            boxSizing: "border-box",
+            width: DRAWER_WIDTH,
+            border: "none",
+          },
+        }}
+      >
+        {drawerContent}
+      </Drawer>
+
+      {/* قائمة الشاشات الكبيرة */}
+      <Drawer
+        variant="permanent"
+        anchor="left"
+        open
+        sx={{
+          display: { xs: "none", md: "block" },
+          "& .MuiDrawer-paper": {
+            boxSizing: "border-box",
+            width: DRAWER_WIDTH,
+            border: "none",
+          },
+        }}
+      >
+        {drawerContent}
+      </Drawer>
     </Box>
   );
 }

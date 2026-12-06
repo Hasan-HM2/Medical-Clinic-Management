@@ -1,109 +1,135 @@
 import React from "react";
 import { useAuth } from "../context/AuthContext";
-import { useLocation } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext";
+import { useNavigate } from "react-router-dom";
+import {
+  Box,
+  Typography,
+  Button,
+  Avatar,
+  Chip,
+  IconButton,
+} from "@mui/material";
+import LogoutIcon from "@mui/icons-material/Logout";
+import TranslateIcon from "@mui/icons-material/Translate";
+import MenuIcon from "@mui/icons-material/Menu";
 
-// مكونات MUI الأساسية
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Avatar from "@mui/material/Avatar";
-
-// الأيقونات
-import ExitToAppIcon from "@mui/icons-material/ExitToApp";
-
-export default function Navbar() {
+export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
-  const location = useLocation();
+  const { t, toggleLanguage } = useLanguage();
+  const navigate = useNavigate();
 
-  // دالة بسيطة لتحويل المسار (Path) إلى عنوان مقروء ومفهوم في الـ Navbar
-  const getPageTitle = () => {
-    switch (location.pathname) {
-      case "/":
-      case "/dashboard":
-        return "Dashboard Overview";
-      case "/patients":
-        return "Patients Directory";
-      case "/appointments":
-        return "Appointments Schedule";
-      default:
-        return "Medical Center";
-    }
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  const roleColor = {
+    admin: "primary",
+    doctor: "secondary",
+    patient: "success",
   };
 
   return (
     <Box
       sx={{
+        minHeight: 70,
+        bgcolor: "#FFFFFF",
+        borderBottom: "1px solid #E2E8F0",
+        px: { xs: 1.5, sm: 3, md: 4 },
+        py: 1,
         display: "flex",
-        justifyContent: "space-between",
         alignItems: "center",
-        width: "100%",
-        px: 3,
+        justifyContent: "space-between",
+        gap: 1,
+        position: "sticky",
+        top: 0,
+        zIndex: 10,
       }}
     >
-      {/* القسم الأيسر: عنوان الصفحة الحالية ديناميكياً */}
-      <Typography
-        variant="h6"
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+        <IconButton
+          color="inherit"
+          edge="start"
+          onClick={onMenuClick}
+          sx={{ display: { md: "none" }, flexShrink: 0 }}
+        >
+          <MenuIcon />
+        </IconButton>
+
+        <Typography
+          variant="h6"
+          color="text.primary"
+          noWrap
+          sx={{ fontSize: { xs: "0.95rem", sm: "1.15rem" } }}
+        >
+          {t("welcomeBack")}, {user?.name}
+        </Typography>
+      </Box>
+
+      <Box
         sx={{
-          fontWeight: 600,
-          fontSize: "16px",
-          letterSpacing: "0.02em",
-          color: "wheat", // الحفاظ على التناسق مع كود الـ MainLayout الخاص بك
+          display: "flex",
+          alignItems: "center",
+          gap: { xs: 0.8, sm: 1.5 },
+          flexShrink: 0,
         }}
       >
-        {getPageTitle()}
-      </Typography>
-
-      {/* القسم الأيمن: بيانات المستخدم الحالي وزر تسجيل الخروج */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        {/* عرض اسم المستخدم المسجل مع صورة رمزية (Avatar) */}
-        {user && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Avatar
-              sx={{
-                width: 32,
-                height: 32,
-                bgcolor: "rgba(255, 255, 255, 0.2)",
-                fontSize: "14px",
-                fontWeight: "bold",
-                color: "#fff",
-              }}
-            >
-              {user.username.charAt(0).toUpperCase()}
-            </Avatar>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "#fff",
-                fontWeight: 500,
-                textTransform: "capitalize",
-              }}
-            >
-              {user.username}
-            </Typography>
-          </Box>
-        )}
-
-        {/* زر تسجيل الخروج */}
         <Button
-          onClick={logout}
           variant="outlined"
           size="small"
-          startIcon={<ExitToAppIcon />}
+          startIcon={<TranslateIcon />}
+          onClick={toggleLanguage}
           sx={{
-            color: "#fff",
-            borderColor: "rgba(255, 255, 255, 0.4)",
-            textTransform: "none",
-            borderRadius: "6px",
-            fontSize: "12px",
+            borderColor: "#CBD5E1",
+            color: "text.primary",
             fontWeight: 600,
-            padding: "4px 12px",
-            "&:hover": {
-              borderColor: "#fff",
-              backgroundColor: "rgba(255, 255, 255, 0.1)",
-            },
+            minWidth: "auto",
+            px: { xs: 1.2, sm: 1.5 },
           }}
         >
-          Logout
+          {t("languageLabel")}
+        </Button>
+
+        <Chip
+          label={user?.role?.toUpperCase()}
+          color={roleColor[user?.role] || "default"}
+          size="small"
+          sx={{
+            fontWeight: 700,
+            borderRadius: 1.5,
+            display: { xs: "none", sm: "inline-flex" },
+          }}
+        />
+
+        <Avatar
+          sx={{
+            bgcolor: "primary.main",
+            width: 34,
+            height: 34,
+            fontSize: 14,
+            display: { xs: "none", sm: "flex" },
+          }}
+        >
+          {user?.name?.charAt(0)}
+        </Avatar>
+
+        <Button
+          variant="outlined"
+          color="inherit"
+          size="small"
+          startIcon={<LogoutIcon />}
+          onClick={handleLogout}
+          sx={{
+            borderColor: "#CBD5E1",
+            color: "#475569",
+            minWidth: "auto",
+            px: { xs: 1.2, sm: 1.5 },
+          }}
+        >
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+            {t("logout")}
+          </Box>
         </Button>
       </Box>
     </Box>

@@ -1,215 +1,259 @@
 import React, { useState } from "react";
-
-// المكونات والأيقونات (نفس الـ imports السابقة)
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Avatar from "@mui/material/Avatar";
+import { useData } from "../context/DataContext";
+import { useLanguage } from "../context/LanguageContext";
+import { useConfirm } from "../context/ConfirmContext";
+import {
+  Box,
+  Typography,
+  Button,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Chip,
+  Stack,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  MenuItem,
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
-import PersonIcon from "@mui/icons-material/Person";
-
-// استدعاء المودال الجديد
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import AddPatientDialog from "./AddPatientDialog";
 
-const initialPatients = [
-  {
-    id: 1,
-    name: "Ali Ahmed",
-    age: 34,
-    gender: "Male",
-    phone: "+963 911 111 111",
-    lastVisit: "2026-06-10",
-  },
-  {
-    id: 2,
-    name: "Sara Mohammad",
-    age: 28,
-    gender: "Female",
-    phone: "+963 922 222 222",
-    lastVisit: "2026-06-14",
-  },
-  {
-    id: 3,
-    name: "Hassan Mahmoud",
-    age: 45,
-    gender: "Male",
-    phone: "+963 933 333 333",
-    lastVisit: "2026-05-29",
-  },
-];
-
 export default function Patients() {
-  const [patients, setPatients] = useState(initialPatients); // حولناها لـ state قابل للتحديث
-  const [searchQuery, setSearchQuery] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false); // حالة فتح وإغلاق المودال
+  const { patients, addPatient, updatePatient, deletePatient } = useData();
+  const { t, lang } = useLanguage();
+  const { confirmAction, showToast } = useConfirm();
 
-  const filteredPatients = patients.filter((patient) =>
-    patient.name.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const [openAddDialog, setOpenAddDialog] = useState(false);
+  const [editingPatient, setEditingPatient] = useState(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    age: "",
+    phone: "",
+    gender: "Male",
+  });
 
-  // دالة استقبال المريض الجديد وإضافته لـ القائمة
   const handleAddPatient = (newPatient) => {
-    setPatients((prev) => [
-      { id: Date.now(), ...newPatient }, // توليد معرف فريد مؤقت
-      ...prev, // إضافة المريض الجديد في أعلى الجدول
-    ]);
+    addPatient(newPatient);
+    setOpenAddDialog(false);
+    showToast(
+      lang === "ar" ? "تمت إضافة المريض بنجاح" : "Patient added successfully",
+      "success",
+    );
+  };
+
+  const handleOpenEdit = (patient) => {
+    setEditingPatient(patient);
+    setEditForm({
+      name: patient.name,
+      age: patient.age,
+      phone: patient.phone,
+      gender: patient.gender,
+    });
+  };
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    if (!editingPatient) return;
+    confirmAction({
+      type: "edit",
+      onConfirm: () => {
+        updatePatient(editingPatient.id, editForm);
+        setEditingPatient(null);
+      },
+    });
   };
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      {/* شريط الأدوات العلوي */}
+    <Box>
       <Box
         sx={{
           display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
           justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
+          alignItems: { xs: "stretch", sm: "center" },
           gap: 2,
+          mb: 4,
         }}
       >
-        <TextField
-          placeholder="Search patients by name..."
-          variant="outlined"
-          size="small"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          sx={{
-            width: { xs: "100%", sm: 300 },
-            backgroundColor: "#fff",
-            borderRadius: "8px",
-            "& .MuiOutlinedInput-root": { borderRadius: "8px" },
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-              </InputAdornment>
-            ),
-          }}
-        />
-
-        {/* زر فتح المودال */}
+        <Box>
+          <Typography
+            variant="h5"
+            sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+          >
+            {t("patientsDirectory")}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t("patientsDirectorySub")}
+          </Typography>
+        </Box>
         <Button
+          color="primary"
           variant="contained"
           startIcon={<AddIcon />}
-          onClick={() => setDialogOpen(true)} // فتح المودال عند الضغط
-          sx={{
-            backgroundColor: "#2c2fff",
-            borderRadius: "8px",
-            textTransform: "none",
-            fontWeight: 600,
-            px: 3,
-            "&:hover": { backgroundColor: "#1e22cc" },
-          }}
+          onClick={() => setOpenAddDialog(true)}
+          sx={{ alignSelf: { xs: "flex-start", sm: "auto" } }}
         >
-          Add New Patient
+          {t("addNewPatient")}
         </Button>
       </Box>
 
-      {/* جدول عرض البيانات */}
-      <TableContainer
-        component={Paper}
-        sx={{
-          borderRadius: "12px",
-          boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.05)",
-          border: "1px solid #eef2f6",
-        }}
-      >
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead sx={{ backgroundColor: "#f8fafc" }}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+        <Table sx={{ minWidth: 620 }}>
+          <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Patient Name
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("fullName")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Age
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("age")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Gender
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("phone")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Phone Number
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("gender")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Last Visit
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("actions")}
               </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {filteredPatients.length > 0 ? (
-              filteredPatients.map((patient) => (
-                <TableRow
-                  key={patient.id}
-                  sx={{
-                    "&:last-child td, &:last-child th": { border: 0 },
-                    "&:hover": { backgroundColor: "#fdfdfd" },
-                  }}
-                >
-                  <TableCell>
-                    <Box
-                      sx={{ display: "flex", alignItems: "center", gap: 1.5 }}
-                    >
-                      <Avatar
-                        sx={{
-                          width: 32,
-                          height: 32,
-                          bgcolor: "rgba(44, 47, 255, 0.1)",
-                          color: "#2c2fff",
-                        }}
-                      >
-                        <PersonIcon sx={{ fontSize: 18 }} />
-                      </Avatar>
-                      <Typography
-                        variant="body2"
-                        sx={{ fontWeight: 500, color: "#1e293b" }}
-                      >
-                        {patient.name}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell sx={{ color: "#334155" }}>{patient.age}</TableCell>
-                  <TableCell sx={{ color: "#334155" }}>
-                    {patient.gender}
-                  </TableCell>
-                  <TableCell sx={{ color: "#334155" }}>
-                    {patient.phone}
-                  </TableCell>
-                  <TableCell sx={{ color: "#334155" }}>
-                    {patient.lastVisit}
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
+            {patients.map((patient) => (
+              <TableRow key={patient.id} hover>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                  {patient.name}
+                </TableCell>
+                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                  {patient.age}
+                </TableCell>
                 <TableCell
-                  colSpan={5}
-                  align="center"
-                  sx={{ py: 4, color: "text.secondary" }}
+                  align="right"
+                  dir="ltr"
+                  sx={{ whiteSpace: "nowrap" }}
                 >
-                  No patients found matching your search.
+                  {patient.phone}
+                </TableCell>
+                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                  <Chip
+                    label={patient.gender === "Male" ? t("male") : t("female")}
+                    size="small"
+                    color={patient.gender === "Male" ? "primary" : "secondary"}
+                    variant="outlined"
+                  />
+                </TableCell>
+                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                  <Stack direction="row" spacing={1} justifyContent="flex-end">
+                    <Button
+                      variant="outlined"
+                      color="primary"
+                      size="small"
+                      startIcon={<EditOutlinedIcon />}
+                      onClick={() => handleOpenEdit(patient)}
+                    >
+                      {t("edit")}
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      size="small"
+                      startIcon={<DeleteOutlineIcon />}
+                      onClick={() =>
+                        confirmAction({
+                          type: "delete",
+                          onConfirm: () => deletePatient(patient.id),
+                        })
+                      }
+                    >
+                      {t("delete")}
+                    </Button>
+                  </Stack>
                 </TableCell>
               </TableRow>
-            )}
+            ))}
           </TableBody>
         </Table>
       </TableContainer>
 
-      {/* استدعاء المودال وتمرير الخصائص البرمجية له */}
+      {/* Add Patient Dialog */}
       <AddPatientDialog
-        open={dialogOpen}
-        handleClose={() => setDialogOpen(false)}
-        onSave={handleAddPatient}
+        open={openAddDialog}
+        onClose={() => setOpenAddDialog(false)}
+        onAdd={handleAddPatient}
       />
+
+      {/* Edit Patient Dialog */}
+      <Dialog
+        open={Boolean(editingPatient)}
+        onClose={() => setEditingPatient(null)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>{t("editPatient")}</DialogTitle>
+        <form onSubmit={handleSaveEdit}>
+          <DialogContent>
+            <Stack spacing={2.5} sx={{ mt: 1 }}>
+              <TextField
+                label={t("fullName")}
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, name: e.target.value })
+                }
+                fullWidth
+                required
+              />
+              <TextField
+                label={t("age")}
+                type="number"
+                value={editForm.age}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, age: e.target.value })
+                }
+                fullWidth
+                required
+              />
+              <TextField
+                label={t("phone")}
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, phone: e.target.value })
+                }
+                fullWidth
+                required
+              />
+              <TextField
+                select
+                label={t("gender")}
+                value={editForm.gender}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, gender: e.target.value })
+                }
+                fullWidth
+              >
+                <MenuItem value="Male">{t("male")}</MenuItem>
+                <MenuItem value="Female">{t("female")}</MenuItem>
+              </TextField>
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setEditingPatient(null)} color="inherit">
+              {t("cancel")}
+            </Button>
+            <Button type="submit" variant="contained">
+              {t("save")}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
     </Box>
   );
 }

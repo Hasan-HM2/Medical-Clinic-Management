@@ -1,214 +1,355 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import { useData } from "../context/DataContext";
+import { useLanguage } from "../context/LanguageContext";
+import { useConfirm } from "../context/ConfirmContext";
+import {
+  Box,
+  Typography,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Chip,
+  Button,
+  Stack,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  MenuItem,
+} from "@mui/material";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 
-import AddAppointmentDialog from "./AddAppointmentDialog";
-
-// مكونات MUI الأساسية
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Chip from "@mui/material/Chip";
-import Avatar from "@mui/material/Avatar";
-
-// الأيقونات
-import AddIcon from "@mui/icons-material/Add";
-import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-
-// بيانات وهمية للمواعيد مرتبطة منطقياً بأسماء المرضى والأطباء
-const initialAppointments = [
-  {
-    id: 1,
-    patientName: "Ali Ahmed",
-    date: "2026-06-18",
-    time: "10:30 AM",
-    doctor: "Dr. Samer",
-    status: "Confirmed",
-  },
-  {
-    id: 2,
-    patientName: "Sara Mohammad",
-    date: "2026-06-18",
-    time: "11:15 AM",
-    doctor: "Dr. Leila",
-    status: "Pending",
-  },
-  {
-    id: 3,
-    patientName: "Hassan Mahmoud",
-    date: "2026-06-19",
-    time: "01:00 PM",
-    doctor: "Dr. Samer",
-    status: "Completed",
-  },
+const TIME_SLOTS_12H = [
+  "09:00 AM",
+  "09:30 AM",
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "12:30 PM",
+  "01:00 PM",
+  "01:30 PM",
+  "02:00 PM",
+  "02:30 PM",
+  "04:00 PM",
+  "04:30 PM",
+  "05:00 PM",
+  "05:30 PM",
+  "06:00 PM",
+  "06:30 PM",
 ];
 
 export default function Appointments() {
-  const [appointments, setAppointments] = useState(initialAppointments);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const { appointments, clinics, updateAppointment, deleteAppointment } =
+    useData();
+  const { t } = useLanguage();
+  const { confirmAction } = useConfirm();
 
-  // دالة مساعدة لتحديد لون الـ Chip بناءً على حالة الموعد لمنع تداخل التصميم
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Confirmed":
-        return { bgcolor: "rgba(16, 185, 129, 0.1)", color: "#10b981" }; // أخضر
-      case "Pending":
-        return { bgcolor: "rgba(245, 158, 11, 0.1)", color: "#f59e0b" }; // برتقالي
-      case "Completed":
-        return { bgcolor: "rgba(59, 130, 246, 0.1)", color: "#3b82f6" }; // أزرق
-      default:
-        return { bgcolor: "#f3f4f6", color: "#6b7280" };
+  const [editingApp, setEditingApp] = useState(null);
+  const [editForm, setEditForm] = useState({
+    clinicId: "",
+    date: "",
+    time: "",
+    status: "Pending",
+    notes: "",
+  });
+
+  const upcomingDates = useMemo(() => {
+    const days = [];
+    for (let i = 0; i < 30; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      days.push(d.toISOString().split("T")[0]);
     }
+    return days;
+  }, []);
+
+  const statusColor = {
+    Pending: "warning",
+    Completed: "success",
+    Cancelled: "error",
   };
 
-  // دالة استقبال الموعد الجديد وحفظه (سنربطها بالمودال في الخطوة القادمة)
-  const handleAddAppointment = (newApp) => {
-    setAppointments((prev) => [{ id: Date.now(), ...newApp }, ...prev]);
+  const handleOpenEdit = (app) => {
+    setEditingApp(app);
+    setEditForm({
+      clinicId: app.clinicId || clinics[0]?.id || "",
+      date: app.date,
+      time: app.time,
+      status: app.status,
+      notes: app.notes || "",
+    });
   };
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    if (!editingApp) return;
+
+    const chosenClinic = clinics.find(
+      (c) => c.id === Number(editForm.clinicId),
+    );
+    confirmAction({
+      type: "edit",
+      onConfirm: () => {
+        updateAppointment(editingApp.id, {
+          clinicId: chosenClinic ? chosenClinic.id : editingApp.clinicId,
+          clinicType: chosenClinic ? chosenClinic.type : editingApp.clinicType,
+          clinicName: chosenClinic ? chosenClinic.name : editingApp.clinicName,
+          doctorName: chosenClinic
+            ? chosenClinic.doctorName
+            : editingApp.doctorName,
+          doctorUsername: chosenClinic
+            ? chosenClinic.doctorUsername
+            : editingApp.doctorUsername,
+          date: editForm.date,
+          time: editForm.time,
+          status: editForm.status,
+          notes: editForm.notes,
+        });
+        setEditingApp(null);
+      },
+    });
+  };
+
+  const availableDates = useMemo(() => {
+    if (editForm.date && !upcomingDates.includes(editForm.date)) {
+      return [editForm.date, ...upcomingDates];
+    }
+    return upcomingDates;
+  }, [editForm.date, upcomingDates]);
+
+  const availableTimes = useMemo(() => {
+    if (editForm.time && !TIME_SLOTS_12H.includes(editForm.time)) {
+      return [editForm.time, ...TIME_SLOTS_12H];
+    }
+    return TIME_SLOTS_12H;
+  }, [editForm.time]);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      {/* شريط الأدوات العلوي لصفحة المواعيد */}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
+    <Box>
+      <Typography
+        variant="h5"
+        gutterBottom
+        sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
       >
-        <Typography variant="h6" sx={{ fontWeight: 700, color: "#1e293b" }}>
-          Upcoming Appointments
-        </Typography>
+        {t("allAppointments")}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5 }}>
+        {t("allAppointmentsSub")}
+      </Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setDialogOpen(true)} // فتح المودال عند الضغط
-          sx={{
-            backgroundColor: "#2c2fff",
-            borderRadius: "8px",
-            textTransform: "none",
-            fontWeight: 600,
-            px: 3,
-            "&:hover": { backgroundColor: "#1e22cc" },
-          }}
-        >
-          Book Appointment
-        </Button>
-      </Box>
-
-      {/* جدول عرض المواعيد النظيف */}
-      <TableContainer
-        component={Paper}
-        sx={{
-          borderRadius: "12px",
-          boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.05)",
-          border: "1px solid #eef2f6",
-        }}
-      >
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead sx={{ backgroundColor: "#f8fafc" }}>
+      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+        <Table sx={{ minWidth: 760 }}>
+          <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Patient Name
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("patient")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Date
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("clinicType")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Time
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("clinicName")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Assigned Doctor
+              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("doctor")}</TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("dateAndTime")}
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                Status
+              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("status")}</TableCell>
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("actions")}
               </TableCell>
             </TableRow>
           </TableHead>
-
           <TableBody>
-            {appointments.map((app) => (
-              <TableRow
-                key={app.id}
-                sx={{
-                  "&:last-child td, &:last-child th": { border: 0 },
-                  "&:hover": { backgroundColor: "#fdfdfd" },
-                }}
-              >
-                {/* اسم المريض */}
-                <TableCell sx={{ fontWeight: 500, color: "#1e293b" }}>
-                  {app.patientName}
-                </TableCell>
-
-                {/* التاريخ مع أيقونة صغيرة لتنظيم الرؤية */}
-                <TableCell>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1,
-                      color: "#334155",
-                    }}
-                  >
-                    <CalendarMonthIcon
-                      sx={{ fontSize: 18, color: "text.secondary" }}
-                    />
-                    {app.date}
-                  </Box>
-                </TableCell>
-
-                {/* الوقت مع أيقونة الساعة */}
-                <TableCell>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1,
-                      color: "#334155",
-                    }}
-                  >
-                    <AccessTimeIcon
-                      sx={{ fontSize: 18, color: "text.secondary" }}
-                    />
-                    {app.time}
-                  </Box>
-                </TableCell>
-
-                {/* الطبيب المعالج */}
-                <TableCell sx={{ color: "#334155" }}>{app.doctor}</TableCell>
-
-                {/* حالة الموعد معروضة داخل Chip ملونة مرنة بصرياً */}
-                <TableCell>
-                  <Chip
-                    label={app.status}
-                    size="small"
-                    sx={{
-                      fontWeight: 600,
-                      fontSize: "12px",
-                      ...getStatusColor(app.status),
-                    }}
-                  />
+            {appointments.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  align="center"
+                  sx={{ py: 4, color: "text.secondary" }}
+                >
+                  {t("noAppointmentsYet")}
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              appointments.map((app) => (
+                <TableRow key={app.id} hover>
+                  <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                    {app.patientName}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    {app.clinicType}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    {app.clinicName}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    {app.doctorName}
+                  </TableCell>
+                  <TableCell dir="ltr" sx={{ whiteSpace: "nowrap" }}>
+                    {app.date} • {app.time}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
+                    <Chip
+                      label={t(app.status)}
+                      color={statusColor[app.status] || "default"}
+                      size="small"
+                      sx={{ fontWeight: 600 }}
+                    />
+                  </TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      justifyContent="flex-end"
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="primary"
+                        startIcon={<EditOutlinedIcon />}
+                        onClick={() => handleOpenEdit(app)}
+                      >
+                        {t("edit")}
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        startIcon={<DeleteOutlineIcon />}
+                        onClick={() =>
+                          confirmAction({
+                            type: "delete",
+                            onConfirm: () => deleteAppointment(app.id),
+                          })
+                        }
+                      >
+                        {t("delete")}
+                      </Button>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </TableContainer>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <AddAppointmentDialog
-          open={dialogOpen}
-          handleClose={() => setDialogOpen(false)}
-          onSave={handleAddAppointment}
-        />
-      </Box>
+      {/* Edit Appointment Dialog */}
+      <Dialog
+        open={Boolean(editingApp)}
+        onClose={() => setEditingApp(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          {t("editAppointment")} — {editingApp?.patientName}
+        </DialogTitle>
+        <form onSubmit={handleSaveEdit}>
+          <DialogContent>
+            <Stack spacing={2.5} sx={{ mt: 1 }}>
+              <TextField
+                select
+                label={t("clinicName")}
+                value={editForm.clinicId}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, clinicId: e.target.value })
+                }
+                fullWidth
+              >
+                {clinics.map((c) => (
+                  <MenuItem key={c.id} value={c.id}>
+                    {c.name} — {c.type} ({c.doctorName})
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2,
+                }}
+              >
+                <TextField
+                  select
+                  label={t("date")}
+                  value={editForm.date}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, date: e.target.value })
+                  }
+                  fullWidth
+                  required
+                >
+                  {availableDates.map((d) => (
+                    <MenuItem key={d} value={d} dir="ltr">
+                      {d}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  label={t("time")}
+                  value={editForm.time}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, time: e.target.value })
+                  }
+                  fullWidth
+                  required
+                >
+                  {availableTimes.map((slot) => (
+                    <MenuItem key={slot} value={slot} dir="ltr">
+                      {slot}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+
+              <TextField
+                select
+                label={t("status")}
+                value={editForm.status}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, status: e.target.value })
+                }
+                fullWidth
+              >
+                <MenuItem value="Pending">{t("Pending")}</MenuItem>
+                <MenuItem value="Completed">{t("Completed")}</MenuItem>
+                <MenuItem value="Cancelled">{t("Cancelled")}</MenuItem>
+              </TextField>
+
+              <TextField
+                label={t("notes")}
+                multiline
+                rows={2}
+                value={editForm.notes}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, notes: e.target.value })
+                }
+                fullWidth
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setEditingApp(null)} color="inherit">
+              {t("cancel")}
+            </Button>
+            <Button type="submit" variant="contained">
+              {t("save")}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
     </Box>
   );
 }
