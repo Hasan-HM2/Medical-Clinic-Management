@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -24,11 +25,13 @@ import {
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import EditNoteIcon from "@mui/icons-material/EditNote";
+import FolderSharedOutlinedIcon from "@mui/icons-material/FolderSharedOutlined";
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
   const { appointments, updateAppointmentStatus } = useData();
   const { t } = useLanguage();
+  const navigate = useNavigate();
 
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState(null);
@@ -72,7 +75,7 @@ export default function DoctorDashboard() {
       </Typography>
 
       <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
-        <Table sx={{ minWidth: 820 }}>
+        <Table sx={{ minWidth: 920 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
@@ -109,7 +112,21 @@ export default function DoctorDashboard() {
               doctorAppointments.map((app) => (
                 <TableRow key={app.id} hover>
                   <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
-                    {app.patientName}
+                    <Button
+                      variant="text"
+                      size="small"
+                      onClick={() =>
+                        navigate(`/doctor/patient/${app.patientUsername}`)
+                      }
+                      sx={{
+                        fontWeight: 700,
+                        p: 0,
+                        minWidth: "auto",
+                        textDecoration: "underline",
+                      }}
+                    >
+                      {app.patientName}
+                    </Button>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: "nowrap" }}>
                     {app.clinicType}
@@ -137,6 +154,17 @@ export default function DoctorDashboard() {
                       spacing={1}
                       justifyContent="flex-end"
                     >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="info"
+                        startIcon={<FolderSharedOutlinedIcon />}
+                        onClick={() =>
+                          navigate(`/doctor/patient/${app.patientUsername}`)
+                        }
+                      >
+                        {t("viewMedicalFile")}
+                      </Button>
                       <Button
                         size="small"
                         variant="outlined"

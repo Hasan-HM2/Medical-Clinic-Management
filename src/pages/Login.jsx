@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useData, CLINIC_TYPES } from "../context/DataContext";
+import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import {
   Box,
@@ -18,6 +18,7 @@ import {
   Tab,
   MenuItem,
   Chip,
+  Autocomplete,
 } from "@mui/material";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
@@ -35,7 +36,6 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // حقول إنشاء الحساب
   const [regData, setRegData] = useState({
     name: "",
     username: "",
@@ -44,13 +44,13 @@ export default function Login() {
     age: "",
     phone: "",
     gender: "Male",
-    specialty: CLINIC_TYPES[0],
+    specialty: "",
   });
 
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const { login, loginDirectly, loading } = useAuth();
-  const { users, addUserAccount } = useData();
+  const { users, allSpecialties, addUserAccount } = useData();
   const { lang, t, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
 
@@ -255,7 +255,6 @@ export default function Login() {
           </Button>
         </Box>
 
-        {/* شعار مصغر يظهر على الجوال فقط */}
         <Box
           sx={{
             display: { xs: "flex", md: "none" },
@@ -432,21 +431,30 @@ export default function Login() {
                 </TextField>
 
                 {regData.role === "doctor" && (
-                  <TextField
-                    select
-                    label={t("specialty")}
+                  <Autocomplete
+                    freeSolo
+                    options={allSpecialties}
                     value={regData.specialty}
-                    onChange={(e) =>
-                      setRegData({ ...regData, specialty: e.target.value })
+                    onChange={(_, newValue) =>
+                      setRegData({ ...regData, specialty: newValue || "" })
                     }
-                    fullWidth
-                  >
-                    {CLINIC_TYPES.map((sp) => (
-                      <MenuItem key={sp} value={sp}>
-                        {sp}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                    onInputChange={(_, newInputValue) =>
+                      setRegData({ ...regData, specialty: newInputValue })
+                    }
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={t("specialty")}
+                        placeholder={
+                          lang === "ar"
+                            ? "اختر تخصصاً أو اكتب تخصصاً جديداً..."
+                            : "Select or type a custom specialty..."
+                        }
+                        fullWidth
+                        required
+                      />
+                    )}
+                  />
                 )}
 
                 {regData.role === "patient" && (

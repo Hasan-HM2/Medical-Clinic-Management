@@ -93,12 +93,12 @@ export default function Appointments() {
     if (!editingApp) return;
 
     const chosenClinic = clinics.find(
-      (c) => c.id === Number(editForm.clinicId),
+      (c) => String(c.id) === String(editForm.clinicId),
     );
     confirmAction({
       type: "edit",
       onConfirm: () => {
-        updateAppointment(editingApp.id, {
+        const res = updateAppointment(editingApp.id, {
           clinicId: chosenClinic ? chosenClinic.id : editingApp.clinicId,
           clinicType: chosenClinic ? chosenClinic.type : editingApp.clinicType,
           clinicName: chosenClinic ? chosenClinic.name : editingApp.clinicName,
@@ -113,6 +113,13 @@ export default function Appointments() {
           status: editForm.status,
           notes: editForm.notes,
         });
+
+        if (res && !res.success) {
+          alert(
+            "هذا التوقيت محجوز مسبقاً في نفس العيادة / This time slot is already booked.",
+          );
+          return;
+        }
         setEditingApp(null);
       },
     });

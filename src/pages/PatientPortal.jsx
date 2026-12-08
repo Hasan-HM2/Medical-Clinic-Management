@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useData, CLINIC_TYPES } from "../context/DataContext";
+import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
+import { useConfirm } from "../context/ConfirmContext";
 import {
   Box,
   Typography,
@@ -18,8 +19,10 @@ import {
   TableRow,
   Chip,
   Alert,
+  Autocomplete,
 } from "@mui/material";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 
 const TIME_SLOTS_12H = [
   "09:00 AM",
@@ -42,16 +45,45 @@ const TIME_SLOTS_12H = [
   "06:30 PM",
 ];
 
+// تحويل وقت 12 ساعة إلى دقائق من بداية اليوم للمقارنة الدقيقة
+const time12hToMinutes = (timeStr) => {
+  if (!timeStr) return 0;
+  const [clock, period] = timeStr.split(" ");
+  let [hours, minutes] = clock.split(":").map(Number);
+  if (period === "PM" && hours !== 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+};
+
+const BOTTOM_ONLY_AUTOCOMPLETE_PROPS = {
+  popper: {
+    placement: "bottom-start",
+    modifiers: [
+      { name: "flip", enabled: false },
+      { name: "preventOverflow", options: { altAxis: true, tether: false } },
+    ],
+  },
+  listbox: {
+    sx: { maxHeight: 220 },
+  },
+};
+
 export default function PatientPortal() {
   const { user } = useAuth();
-  const { clinics, appointments, addAppointment } = useData();
-  const { t } = useLanguage();
+  const {
+    clinics,
+    users,
+    appointments,
+    addAppointment,
+    updateAppointmentStatus,
+  } = useData();
+  const { t, lang } = useLanguage();
+  const { confirmAction } = useConfirm();
 
-  const defaultType = useMemo(() => {
-    const firstAvailable = CLINIC_TYPES.find((type) =>
-      clinics.some((c) => c.type === type),
+  const availableTypes = useMemo(() => {
+    return Array.from(
+      new Set(clinics.map((c) => c.type?.trim()).filter(Boolean)),
     );
-    return firstAvailable || CLINIC_TYPES[0];
   }, [clinics]);
 
   const upcomingDates = useMemo(() => {
@@ -64,52 +96,148 @@ export default function PatientPortal() {
     return days;
   }, []);
 
-  const [clinicType, setClinicType] = useState(defaultType);
+  const [clinicType, setClinicType] = useState("");
   const [selectedClinicId, setSelectedClinicId] = useState("");
+  const [selectedDoctorUsername, setSelectedDoctorUsername] = useState("");
   const [date, setDate] = useState(upcomingDates[0] || "");
   const [time, setTime] = useState(TIME_SLOTS_12H[0]);
   const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    setClinicType(defaultType);
-  }, [defaultType]);
+    if (availableTypes.length === 0) {
+      setClinicType("");
+    } else if (!availableTypes.includes(clinicType)) {
+      setClinicType(availableTypes[0]);
+    }
+  }, [availableTypes, clinicType]);
 
   const filteredClinics = useMemo(() => {
-    return clinics.filter((c) => c.type === clinicType);
+    return clinics.filter((c) => c.type?.trim() === clinicType);
   }, [clinics, clinicType]);
 
   useEffect(() => {
     if (filteredClinics.length > 0) {
-      setSelectedClinicId(filteredClinics[0].id);
+      const stillExists = filteredClinics.some(
+        (c) => String(c.id) === String(selectedClinicId),
+      );
+      if (!stillExists) {
+        setSelectedClinicId(filteredClinics[0].id);
+      }
     } else {
       setSelectedClinicId("");
     }
-  }, [filteredClinics]);
+  }, [filteredClinics, selectedClinicId]);
+
+  const selectedClinic = useMemo(() => {
+    return clinics.find((c) => String(c.id) === String(selectedClinicId));
+  }, [clinics, selectedClinicId]);
+
+  // قائمة الأطباء العاملين في العيادة المختارة
+  const clinicDoctors = useMemo(() => {
+    return selectedClinic?.doctors || [];
+  }, [selectedClinic]);
+
+  useEffect(() => {
+    if (clinicDoctors.length > 0) {
+      const stillExists = clinicDoctors.some(
+        (d) => d.username === selectedDoctorUsername,
+      );
+      if (!stillExists) {
+        setSelectedDoctorUsername(clinicDoctors[0].username);
+      }
+    } else {
+      setSelectedDoctorUsername("");
+    }
+  }, [clinicDoctors, selectedDoctorUsername]);
+
+  const selectedDoctorFull = useMemo(() => {
+    return users.find((u) => u.username === selectedDoctorUsername);
+  }, [users, selectedDoctorUsername]);
+
+  // تصفية الساعات المتاحة حسب دوام الطبيب المختار
+  const doctorWorkingSlots = useMemo(() => {
+    const startMins = time12hToMinutes(
+      selectedDoctorFull?.workStart || "09:00 AM",
+    );
+    const endMins = time12hToMinutes(selectedDoctorFull?.workEnd || "06:30 PM");
+    return TIME_SLOTS_12H.filter((slot) => {
+      const m = time12hToMinutes(slot);
+      return m >= startMins && m <= endMins;
+    });
+  }, [selectedDoctorFull]);
+
+  // حساب الساعات المحجوزة أو المنقضية
+  const unavailableSlotsMap = useMemo(() => {
+    const map = new Map();
+    if (!selectedDoctorUsername || !date) return map;
+
+    const now = new Date();
+    const todayStr = now.toISOString().split("T")[0];
+    const currentMins = now.getHours() * 60 + now.getMinutes();
+
+    doctorWorkingSlots.forEach((slot) => {
+      if (date === todayStr && time12hToMinutes(slot) <= currentMins) {
+        map.set(slot, "passed");
+      }
+    });
+
+    appointments.forEach((app) => {
+      if (
+        app.status !== "Cancelled" &&
+        app.date === date &&
+        app.doctorUsername === selectedDoctorUsername
+      ) {
+        map.set(app.time, "booked");
+      }
+    });
+
+    return map;
+  }, [appointments, selectedDoctorUsername, date, doctorWorkingSlots]);
+
+  useEffect(() => {
+    if (!doctorWorkingSlots.includes(time) || unavailableSlotsMap.has(time)) {
+      const firstFree = doctorWorkingSlots.find(
+        (slot) => !unavailableSlotsMap.has(slot),
+      );
+      setTime(firstFree || "");
+    }
+  }, [doctorWorkingSlots, unavailableSlotsMap, time]);
 
   const myAppointments = useMemo(() => {
     return appointments.filter((a) => a.patientUsername === user?.username);
   }, [appointments, user]);
 
-  const handleTypeChange = (newType) => {
-    setClinicType(newType);
-  };
-
   const handleBook = (e) => {
     e.preventDefault();
-    const chosenClinic = clinics.find((c) => c.id === Number(selectedClinicId));
-    if (!chosenClinic || !date || !time) return;
+    setErrorMsg("");
+    setSuccessMsg("");
 
-    addAppointment({
+    const chosenDoc = clinicDoctors.find(
+      (d) => d.username === selectedDoctorUsername,
+    );
+    if (!selectedClinic || !chosenDoc || !date || !time) return;
+
+    const res = addAppointment({
       patientName: user.name,
       patientUsername: user.username,
-      clinicId: chosenClinic.id,
-      clinicType: chosenClinic.type,
-      clinicName: chosenClinic.name,
-      doctorName: chosenClinic.doctorName,
-      doctorUsername: chosenClinic.doctorUsername,
+      clinicId: selectedClinic.id,
+      clinicType: selectedClinic.type,
+      clinicName: selectedClinic.name,
+      doctorName: chosenDoc.name,
+      doctorUsername: chosenDoc.username,
       date,
       time,
     });
+
+    if (!res?.success) {
+      setErrorMsg(
+        lang === "ar"
+          ? "عذراً، هذا الموعد محجوز مسبقاً لدى هذا الطبيب. يرجى اختيار ساعة أخرى."
+          : "Sorry, this time slot is already booked with this doctor. Please pick another time.",
+      );
+      return;
+    }
 
     setSuccessMsg(t("bookingSuccess"));
     setTimeout(() => setSuccessMsg(""), 4000);
@@ -145,12 +273,19 @@ export default function PatientPortal() {
           </Alert>
         )}
 
+        {errorMsg && (
+          <Alert severity="error" sx={{ mb: 2.5 }}>
+            {errorMsg}
+          </Alert>
+        )}
+
         <form onSubmit={handleBook}>
           <Stack spacing={2.5}>
+            {/* الصف الأول: التخصص + العيادة + الطبيب */}
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+                gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
                 gap: 2.5,
               }}
             >
@@ -158,11 +293,13 @@ export default function PatientPortal() {
                 select
                 label={t("stepClinicType")}
                 value={clinicType}
-                onChange={(e) => handleTypeChange(e.target.value)}
+                onChange={(e) => setClinicType(e.target.value)}
+                SelectProps={{ MenuProps: { disableScrollLock: true } }}
                 fullWidth
                 required
+                disabled={availableTypes.length === 0}
               >
-                {CLINIC_TYPES.map((type) => (
+                {availableTypes.map((type) => (
                   <MenuItem key={type} value={type}>
                     {type}
                   </MenuItem>
@@ -174,6 +311,7 @@ export default function PatientPortal() {
                 label={t("stepClinicName")}
                 value={selectedClinicId}
                 onChange={(e) => setSelectedClinicId(e.target.value)}
+                SelectProps={{ MenuProps: { disableScrollLock: true } }}
                 fullWidth
                 required
                 disabled={filteredClinics.length === 0}
@@ -185,12 +323,35 @@ export default function PatientPortal() {
               >
                 {filteredClinics.map((clinic) => (
                   <MenuItem key={clinic.id} value={clinic.id}>
-                    {clinic.name} — ({clinic.doctorName})
+                    {clinic.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                select
+                label={t("stepDoctorName")}
+                value={selectedDoctorUsername}
+                onChange={(e) => setSelectedDoctorUsername(e.target.value)}
+                SelectProps={{ MenuProps: { disableScrollLock: true } }}
+                fullWidth
+                required
+                disabled={clinicDoctors.length === 0}
+                helperText={
+                  selectedDoctorFull?.consultationFee
+                    ? `${t("consultationFee")}: $${selectedDoctorFull.consultationFee}`
+                    : t("chooseDoctorHelper")
+                }
+              >
+                {clinicDoctors.map((doc) => (
+                  <MenuItem key={doc.username} value={doc.username}>
+                    {doc.name}
                   </MenuItem>
                 ))}
               </TextField>
             </Box>
 
+            {/* الصف الثاني: التاريخ + الوقت + زر التأكيد */}
             <Box
               sx={{
                 display: "grid",
@@ -199,42 +360,122 @@ export default function PatientPortal() {
                 alignItems: "start",
               }}
             >
-              <TextField
-                select
-                label={t("date")}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                fullWidth
-                required
-              >
-                {upcomingDates.map((d) => (
-                  <MenuItem key={d} value={d} dir="ltr">
-                    {d}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <Autocomplete
+                options={upcomingDates}
+                value={date || null}
+                onChange={(_, newValue) => {
+                  if (newValue) setDate(newValue);
+                }}
+                disableClearable
+                openOnFocus
+                slotProps={BOTTOM_ONLY_AUTOCOMPLETE_PROPS}
+                renderOption={(props, option) => {
+                  const { key, ...rest } = props;
+                  return (
+                    <Box
+                      component="li"
+                      key={key}
+                      {...rest}
+                      sx={{
+                        py: 1,
+                        px: 2,
+                        fontWeight: option === date ? 700 : 400,
+                      }}
+                    >
+                      <span dir="ltr">{option}</span>
+                    </Box>
+                  );
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("date")}
+                    required
+                    inputProps={{
+                      ...params.inputProps,
+                      readOnly: true,
+                      dir: "ltr",
+                    }}
+                  />
+                )}
+              />
 
-              <TextField
-                select
-                label={t("time")}
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                fullWidth
-                required
-              >
-                {TIME_SLOTS_12H.map((slot) => (
-                  <MenuItem key={slot} value={slot} dir="ltr">
-                    {slot}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <Autocomplete
+                options={doctorWorkingSlots}
+                value={time || null}
+                onChange={(_, newValue) => {
+                  if (newValue && !unavailableSlotsMap.has(newValue)) {
+                    setTime(newValue);
+                  }
+                }}
+                getOptionDisabled={(option) => unavailableSlotsMap.has(option)}
+                disableClearable
+                openOnFocus
+                slotProps={BOTTOM_ONLY_AUTOCOMPLETE_PROPS}
+                renderOption={(props, option) => {
+                  const { key, ...rest } = props;
+                  const reason = unavailableSlotsMap.get(option);
+                  return (
+                    <Box
+                      component="li"
+                      key={key}
+                      {...rest}
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between !important",
+                        alignItems: "center",
+                        width: "100%",
+                        py: 1,
+                        px: 2,
+                        fontWeight: option === time ? 700 : 400,
+                      }}
+                    >
+                      <span dir="ltr">{option}</span>
+                      {reason && (
+                        <Chip
+                          label={t(reason)}
+                          size="small"
+                          color={reason === "booked" ? "error" : "default"}
+                          variant="outlined"
+                          sx={{
+                            height: 22,
+                            fontSize: "0.72rem",
+                            fontWeight: 600,
+                          }}
+                        />
+                      )}
+                    </Box>
+                  );
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("time")}
+                    required
+                    inputProps={{
+                      ...params.inputProps,
+                      readOnly: true,
+                      dir: "ltr",
+                    }}
+                    helperText={
+                      !time && selectedClinic
+                        ? lang === "ar"
+                          ? "جميع مواعيد هذا اليوم محجوزة أو منتهية، اختر تاريخاً آخر"
+                          : "No available slots on this date, please pick another date"
+                        : ""
+                    }
+                  />
+                )}
+              />
 
               <Button
                 type="submit"
                 variant="contained"
                 size="large"
                 startIcon={<EventAvailableIcon />}
-                disabled={!selectedClinicId || !date || !time}
+                disabled={
+                  !selectedClinicId || !selectedDoctorUsername || !date || !time
+                }
                 fullWidth
                 sx={{ height: 53, px: 3 }}
               >
@@ -250,7 +491,7 @@ export default function PatientPortal() {
       </Typography>
 
       <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
-        <Table sx={{ minWidth: 680 }}>
+        <Table sx={{ minWidth: 740 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
@@ -266,8 +507,9 @@ export default function PatientPortal() {
               <TableCell sx={{ whiteSpace: "nowrap" }}>
                 {t("doctorNotes")}
               </TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("status")}</TableCell>
               <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                {t("status")}
+                {t("actions")}
               </TableCell>
             </TableRow>
           </TableHead>
@@ -275,7 +517,7 @@ export default function PatientPortal() {
             {myAppointments.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   align="center"
                   sx={{ py: 4, color: "text.secondary" }}
                 >
@@ -300,13 +542,39 @@ export default function PatientPortal() {
                   <TableCell sx={{ maxWidth: 200 }}>
                     {app.notes || "—"}
                   </TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>
                     <Chip
                       label={t(app.status)}
                       color={statusColor[app.status] || "default"}
                       size="small"
                       sx={{ fontWeight: 600 }}
                     />
+                  </TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {app.status === "Pending" ? (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        startIcon={<CancelOutlinedIcon />}
+                        onClick={() =>
+                          confirmAction({
+                            type: "delete",
+                            title: t("cancelAppointment"),
+                            message:
+                              lang === "ar"
+                                ? "هل أنت متأكد من إلغاء هذا الموعد؟"
+                                : "Are you sure you want to cancel this appointment?",
+                            onConfirm: () =>
+                              updateAppointmentStatus(app.id, "Cancelled"),
+                          })
+                        }
+                      >
+                        {t("cancelAppointment")}
+                      </Button>
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                 </TableRow>
               ))

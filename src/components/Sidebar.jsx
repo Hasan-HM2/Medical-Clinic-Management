@@ -19,6 +19,7 @@ import EventNoteIcon from "@mui/icons-material/EventNote";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 
 export const DRAWER_WIDTH = 260;
 
@@ -45,6 +46,11 @@ export default function Sidebar({ mobileOpen, onClose }) {
         text: t("doctorPortal"),
         path: "/doctor",
         icon: <MedicalServicesIcon />,
+      },
+      {
+        text: t("doctorProfileMenu"),
+        path: "/doctor/profile",
+        icon: <AccountCircleOutlinedIcon />,
       },
     ],
     patient: [
@@ -169,7 +175,6 @@ export default function Sidebar({ mobileOpen, onClose }) {
       component="nav"
       sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}
     >
-      {/* قائمة الجوال والتابلت: نترك anchor="left" ليقلبها stylis-plugin-rtl تلقائياً في العربية */}
       <Drawer
         variant="temporary"
         anchor="left"
@@ -188,7 +193,6 @@ export default function Sidebar({ mobileOpen, onClose }) {
         {drawerContent}
       </Drawer>
 
-      {/* قائمة الشاشات الكبيرة */}
       <Drawer
         variant="permanent"
         anchor="left"

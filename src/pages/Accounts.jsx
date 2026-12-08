@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useData, CLINIC_TYPES } from "../context/DataContext";
+import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
@@ -23,12 +23,14 @@ import {
   MenuItem,
   Stack,
   Alert,
+  Autocomplete,
 } from "@mui/material";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 
 export default function Accounts() {
-  const { users, addUserAccount, deleteUserAccount } = useData();
+  const { users, allSpecialties, addUserAccount, deleteUserAccount } =
+    useData();
   const { user: currentUser } = useAuth();
   const { t, lang } = useLanguage();
   const { confirmAction, showToast } = useConfirm();
@@ -40,7 +42,7 @@ export default function Accounts() {
     username: "",
     password: "123",
     role: "doctor",
-    specialty: CLINIC_TYPES[0],
+    specialty: "",
     age: 30,
     phone: "0900000000",
     gender: "Male",
@@ -61,7 +63,7 @@ export default function Accounts() {
       username: "",
       password: "123",
       role: "doctor",
-      specialty: CLINIC_TYPES[0],
+      specialty: "",
       age: 30,
       phone: "0900000000",
       gender: "Male",
@@ -92,7 +94,10 @@ export default function Accounts() {
         }}
       >
         <Box>
-          <Typography variant="h5" sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+          <Typography
+            variant="h5"
+            sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+          >
             {t("accounts")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -113,18 +118,30 @@ export default function Accounts() {
         <Table sx={{ minWidth: 620 }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("fullName")}</TableCell>
-              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("username")}</TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("fullName")}
+              </TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("username")}
+              </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{t("role")}</TableCell>
-              <TableCell sx={{ whiteSpace: "nowrap" }}>{t("specialty")}</TableCell>
-              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{t("actions")}</TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap" }}>
+                {t("specialty")}
+              </TableCell>
+              <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                {t("actions")}
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {users.map((acc) => (
               <TableRow key={acc.id} hover>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{acc.name}</TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>{acc.username}</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                  {acc.name}
+                </TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  {acc.username}
+                </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
                   <Chip
                     label={acc.role.toUpperCase()}
@@ -133,7 +150,9 @@ export default function Accounts() {
                     sx={{ fontWeight: 700 }}
                   />
                 </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>{acc.specialty || "—"}</TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  {acc.specialty || "—"}
+                </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                   <Button
                     size="small"
@@ -221,21 +240,30 @@ export default function Accounts() {
               </TextField>
 
               {formData.role === "doctor" && (
-                <TextField
-                  select
-                  label={t("specialty")}
+                <Autocomplete
+                  freeSolo
+                  options={allSpecialties}
                   value={formData.specialty}
-                  onChange={(e) =>
-                    setFormData({ ...formData, specialty: e.target.value })
+                  onChange={(_, newValue) =>
+                    setFormData({ ...formData, specialty: newValue || "" })
                   }
-                  fullWidth
-                >
-                  {CLINIC_TYPES.map((sp) => (
-                    <MenuItem key={sp} value={sp}>
-                      {sp}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  onInputChange={(_, newInputValue) =>
+                    setFormData({ ...formData, specialty: newInputValue })
+                  }
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label={t("specialty")}
+                      placeholder={
+                        lang === "ar"
+                          ? "اختر تخصصاً أو اكتب تخصصاً جديداً..."
+                          : "Select or type a custom specialty..."
+                      }
+                      fullWidth
+                      required
+                    />
+                  )}
+                />
               )}
             </Stack>
           </DialogContent>

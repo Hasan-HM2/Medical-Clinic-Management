@@ -10,6 +10,8 @@ import Clinics from "./pages/Clinics";
 import Patients from "./pages/Patients";
 import Appointments from "./pages/Appointments";
 import DoctorDashboard from "./pages/DoctorDashboard";
+import DoctorProfile from "./pages/DoctorProfile";
+import PatientMedicalProfile from "./pages/PatientMedicalProfile";
 import PatientPortal from "./pages/PatientPortal";
 import Accounts from "./pages/Accounts";
 
@@ -30,10 +32,15 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* مسار الدكتور */}
+        {/* مسارات الدكتور */}
         <Route element={<ProtectedRoute allowedRoles={["doctor"]} />}>
           <Route element={<MainLayout />}>
             <Route path="/doctor" element={<DoctorDashboard />} />
+            <Route path="/doctor/profile" element={<DoctorProfile />} />
+            <Route
+              path="/doctor/patient/:username"
+              element={<PatientMedicalProfile />}
+            />
           </Route>
         </Route>
 

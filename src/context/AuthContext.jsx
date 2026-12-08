@@ -4,8 +4,20 @@ const AuthContext = createContext();
 
 const FALLBACK_USERS = [
   { username: "admin", password: "123", name: "System Admin", role: "admin" },
-  { username: "dr_ahmad", password: "123", name: "Dr. Ahmad", role: "doctor" },
-  { username: "dr_sara", password: "123", name: "Dr. Sara", role: "doctor" },
+  {
+    username: "dr_ahmad",
+    password: "123",
+    name: "Dr. Ahmad",
+    role: "doctor",
+    specialty: "Cardiology (قلبية)",
+  },
+  {
+    username: "dr_sara",
+    password: "123",
+    name: "Dr. Sara",
+    role: "doctor",
+    specialty: "Dental (أسنان)",
+  },
   {
     username: "patient1",
     password: "123",
@@ -32,11 +44,26 @@ export const AuthProvider = ({ children }) => {
       name: account.name,
       role: account.role,
       specialty: account.specialty || "",
+      phone: account.phone || "",
+      bio: account.bio || "",
+      experience: account.experience || "",
+      consultationFee: account.consultationFee || "",
+      workStart: account.workStart || "09:00 AM",
+      workEnd: account.workEnd || "06:30 PM",
       token: "mock-jwt-token",
     };
     setUser(userData);
     localStorage.setItem("med_user", JSON.stringify(userData));
     return { success: true, role: account.role };
+  };
+
+  const updateCurrentUser = (updatedFields) => {
+    setUser((prev) => {
+      if (!prev) return null;
+      const merged = { ...prev, ...updatedFields };
+      localStorage.setItem("med_user", JSON.stringify(merged));
+      return merged;
+    });
   };
 
   const login = async (username, password) => {
@@ -81,7 +108,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, loginDirectly, logout, loading }}
+      value={{ user, login, loginDirectly, updateCurrentUser, logout, loading }}
     >
       {children}
     </AuthContext.Provider>

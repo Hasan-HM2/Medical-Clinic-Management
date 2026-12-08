@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useData, CLINIC_TYPES } from "../context/DataContext";
+import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
 import {
@@ -14,8 +14,8 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  MenuItem,
   Stack,
+  Autocomplete,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -24,7 +24,14 @@ import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 
 export default function Clinics() {
-  const { clinics, users, addClinic, updateClinic, deleteClinic } = useData();
+  const {
+    clinics,
+    users,
+    allSpecialties,
+    addClinic,
+    updateClinic,
+    deleteClinic,
+  } = useData();
   const { t, lang } = useLanguage();
   const { confirmAction, showToast } = useConfirm();
 
@@ -35,41 +42,53 @@ export default function Clinics() {
   const [open, setOpen] = useState(false);
   const [editingClinic, setEditingClinic] = useState(null);
   const [formData, setFormData] = useState({
-    type: CLINIC_TYPES[0],
+    type: "",
     name: "",
-    doctorUsername: "",
+    selectedDoctors: [],
   });
 
   const handleOpenAdd = () => {
+    const defaultDoc = doctorsList[0];
     setEditingClinic(null);
     setFormData({
-      type: CLINIC_TYPES[0],
+      type: defaultDoc?.specialty || allSpecialties[0] || "",
       name: "",
-      doctorUsername: doctorsList[0]?.username || "",
+      selectedDoctors: defaultDoc ? [defaultDoc] : [],
     });
     setOpen(true);
   };
 
   const handleOpenEdit = (clinic) => {
+    const existingUsernames = (clinic.doctors || []).map((d) => d.username);
+    const matchedDocs = doctorsList.filter((d) =>
+      existingUsernames.includes(d.username),
+    );
     setEditingClinic(clinic);
     setFormData({
       type: clinic.type,
       name: clinic.name,
-      doctorUsername: clinic.doctorUsername,
+      selectedDoctors: matchedDocs,
     });
     setOpen(true);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const selectedDoc = doctorsList.find(
-      (d) => d.username === formData.doctorUsername,
-    );
+    if (formData.selectedDoctors.length === 0) return;
+
+    const doctorsPayload = formData.selectedDoctors.map((doc) => ({
+      username: doc.username,
+      name: doc.name,
+      specialty: doc.specialty || formData.type,
+    }));
+
     const payload = {
       type: formData.type,
       name: formData.name,
-      doctorName: selectedDoc?.name || "Doctor",
-      doctorUsername: formData.doctorUsername,
+      ownerUsername: doctorsPayload[0].username,
+      doctors: doctorsPayload,
+      doctorName: doctorsPayload[0].name,
+      doctorUsername: doctorsPayload[0].username,
     };
 
     if (editingClinic) {
@@ -136,74 +155,98 @@ export default function Clinics() {
           gap: { xs: 2, sm: 3 },
         }}
       >
-        {clinics.map((clinic) => (
-          <Paper
-            key={clinic.id}
-            sx={{
-              p: { xs: 2.2, sm: 3 },
-              display: "flex",
-              flexDirection: "column",
-              gap: 2,
-            }}
-          >
-            <Box
+        {clinics.map((clinic) => {
+          const clinicDoctors = clinic.doctors || [];
+          return (
+            <Paper
+              key={clinic.id}
               sx={{
+                p: { xs: 2.2, sm: 3 },
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                gap: 1,
+                flexDirection: "column",
+                gap: 2,
               }}
             >
-              <Chip
-                icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
-                label={clinic.type}
-                color="primary"
-                variant="outlined"
-                size="small"
-                sx={{ fontWeight: 600, maxWidth: "70%" }}
-              />
-              <Stack direction="row" spacing={0.5} flexShrink={0}>
-                <IconButton
-                  size="small"
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 1,
+                }}
+              >
+                <Chip
+                  icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
+                  label={clinic.type}
                   color="primary"
-                  onClick={() => handleOpenEdit(clinic)}
-                >
-                  <EditOutlinedIcon fontSize="small" />
-                </IconButton>
-                <IconButton
+                  variant="outlined"
                   size="small"
-                  color="error"
-                  onClick={() =>
-                    confirmAction({
-                      type: "delete",
-                      onConfirm: () => deleteClinic(clinic.id),
-                    })
-                  }
+                  sx={{ fontWeight: 600, maxWidth: "70%" }}
+                />
+                <Stack direction="row" spacing={0.5} flexShrink={0}>
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    onClick={() => handleOpenEdit(clinic)}
+                  >
+                    <EditOutlinedIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    color="error"
+                    onClick={() =>
+                      confirmAction({
+                        type: "delete",
+                        onConfirm: () => deleteClinic(clinic.id),
+                      })
+                    }
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </Stack>
+              </Box>
+
+              <Typography variant="h6">{clinic.name}</Typography>
+
+              <Box
+                sx={{
+                  pt: 1.5,
+                  borderTop: "1px solid #F1F5F9",
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.8,
+                    mb: 1,
+                    color: "text.secondary",
+                  }}
                 >
-                  <DeleteOutlineIcon fontSize="small" />
-                </IconButton>
-              </Stack>
-            </Box>
-
-            <Typography variant="h6">{clinic.name}</Typography>
-
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-                pt: 1.5,
-                borderTop: "1px solid #F1F5F9",
-                color: "text.secondary",
-              }}
-            >
-              <MedicalServicesIcon fontSize="small" color="secondary" />
-              <Typography variant="body2" fontWeight={500}>
-                {clinic.doctorName}
-              </Typography>
-            </Box>
-          </Paper>
-        ))}
+                  <MedicalServicesIcon fontSize="small" color="secondary" />
+                  <Typography variant="caption" fontWeight={700}>
+                    {t("assignedDoctors")} ({clinicDoctors.length})
+                  </Typography>
+                </Box>
+                <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
+                  {clinicDoctors.map((doc) => (
+                    <Chip
+                      key={doc.username}
+                      label={doc.name}
+                      size="small"
+                      variant="filled"
+                      sx={{
+                        bgcolor: "#F1F5F9",
+                        fontWeight: 600,
+                        fontSize: "0.78rem",
+                      }}
+                    />
+                  ))}
+                </Stack>
+              </Box>
+            </Paper>
+          );
+        })}
       </Box>
 
       {/* Add / Edit Clinic Dialog */}
@@ -219,22 +262,63 @@ export default function Clinics() {
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={2.5} sx={{ mt: 1 }}>
-              <TextField
-                select
-                label={t("clinicType")}
-                value={formData.type}
-                onChange={(e) =>
-                  setFormData({ ...formData, type: e.target.value })
+              <Autocomplete
+                multiple
+                options={doctorsList}
+                getOptionLabel={(option) =>
+                  `${option.name}${option.specialty ? ` — (${option.specialty})` : ""}`
                 }
-                fullWidth
-                required
-              >
-                {CLINIC_TYPES.map((type) => (
-                  <MenuItem key={type} value={type}>
-                    {type}
-                  </MenuItem>
-                ))}
-              </TextField>
+                isOptionEqualToValue={(opt, val) =>
+                  opt.username === val.username
+                }
+                value={formData.selectedDoctors}
+                onChange={(_, newDocs) => {
+                  const firstSpec = newDocs[0]?.specialty;
+                  setFormData((prev) => ({
+                    ...prev,
+                    selectedDoctors: newDocs,
+                    type: !editingClinic && firstSpec ? firstSpec : prev.type,
+                  }));
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("assignedDoctors")}
+                    placeholder={
+                      lang === "ar"
+                        ? "اختر طبيباً أو أكثر..."
+                        : "Select one or more doctors..."
+                    }
+                    required={formData.selectedDoctors.length === 0}
+                    fullWidth
+                  />
+                )}
+              />
+
+              <Autocomplete
+                freeSolo
+                options={allSpecialties}
+                value={formData.type}
+                onChange={(_, newValue) =>
+                  setFormData({ ...formData, type: newValue || "" })
+                }
+                onInputChange={(_, newInputValue) =>
+                  setFormData({ ...formData, type: newInputValue })
+                }
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("clinicType")}
+                    placeholder={
+                      lang === "ar"
+                        ? "اختر نوع العيادة أو اكتب تخصصاً جديداً..."
+                        : "Select or type a clinic specialty..."
+                    }
+                    fullWidth
+                    required
+                  />
+                )}
+              />
 
               <TextField
                 label={t("clinicName")}
@@ -245,30 +329,17 @@ export default function Clinics() {
                 fullWidth
                 required
               />
-
-              <TextField
-                select
-                label={t("assignedDoctor")}
-                value={formData.doctorUsername}
-                onChange={(e) =>
-                  setFormData({ ...formData, doctorUsername: e.target.value })
-                }
-                fullWidth
-                required
-              >
-                {doctorsList.map((doc) => (
-                  <MenuItem key={doc.username} value={doc.username}>
-                    {doc.name} ({doc.username})
-                  </MenuItem>
-                ))}
-              </TextField>
             </Stack>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button onClick={() => setOpen(false)} color="inherit">
               {t("cancel")}
             </Button>
-            <Button type="submit" variant="contained">
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={formData.selectedDoctors.length === 0}
+            >
               {t("save")}
             </Button>
           </DialogActions>
