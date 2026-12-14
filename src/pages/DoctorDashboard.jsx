@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
+import { useConfirm } from "../context/ConfirmContext";
 import {
   Box,
   Typography,
@@ -21,25 +22,81 @@ import {
   DialogContent,
   DialogActions,
   TextField,
+  InputAdornment,
 } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import FolderSharedOutlinedIcon from "@mui/icons-material/FolderSharedOutlined";
+import TodayOutlinedIcon from "@mui/icons-material/TodayOutlined";
+import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlined";
+import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
+import PaidOutlinedIcon from "@mui/icons-material/PaidOutlined";
+import SearchIcon from "@mui/icons-material/Search";
 
 export default function DoctorDashboard() {
   const { user } = useAuth();
-  const { appointments, updateAppointmentStatus } = useData();
-  const { t } = useLanguage();
+  const { users, appointments, updateAppointmentStatus } = useData();
+  const { t, lang } = useLanguage();
+  const { showToast } = useConfirm();
   const navigate = useNavigate();
 
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState(null);
   const [noteText, setNoteText] = useState("");
 
+  // حالات البحث والفلترة
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const doctorRecord = useMemo(() => {
+    return users.find((u) => u.username === user?.username) || user || {};
+  }, [users, user]);
+
   const doctorAppointments = useMemo(() => {
     return appointments.filter((a) => a.doctorUsername === user?.username);
   }, [appointments, user]);
+
+  // حساب الإحصائيات والكشفيات التقديرية
+  const stats = useMemo(() => {
+    const todayStr = new Date().toISOString().split("T")[0];
+    const todayCount = doctorAppointments.filter(
+      (a) => a.date === todayStr && a.status !== "Cancelled",
+    ).length;
+    const pendingCount = doctorAppointments.filter(
+      (a) => a.status === "Pending",
+    ).length;
+    const completedCount = doctorAppointments.filter(
+      (a) => a.status === "Completed",
+    ).length;
+    const fee = Number(doctorRecord?.consultationFee) || 0;
+    const estimatedRevenue = completedCount * fee;
+
+    return {
+      todayCount,
+      pendingCount,
+      completedCount,
+      estimatedRevenue,
+      fee,
+    };
+  }, [doctorAppointments, doctorRecord]);
+
+  // تصفية المواعيد حسب البحث والحالة
+  const filteredAppointments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return doctorAppointments.filter((app) => {
+      const matchesStatus =
+        statusFilter === "ALL" || app.status === statusFilter;
+      const matchesQuery =
+        !q ||
+        app.patientName?.toLowerCase().includes(q) ||
+        app.clinicName?.toLowerCase().includes(q) ||
+        app.clinicType?.toLowerCase().includes(q) ||
+        app.notes?.toLowerCase().includes(q) ||
+        app.date?.includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [doctorAppointments, searchQuery, statusFilter]);
 
   const openNoteModal = (app) => {
     setSelectedApp(app);
@@ -53,6 +110,24 @@ export default function DoctorDashboard() {
     updateAppointmentStatus(selectedApp.id, selectedApp.status, noteText);
     setNoteDialogOpen(false);
     setSelectedApp(null);
+    showToast(
+      lang === "ar" ? "تم حفظ الملاحظة الطبية" : "Clinical note saved",
+      "success",
+    );
+  };
+
+  const handleStatusChange = (id, newStatus) => {
+    updateAppointmentStatus(id, newStatus);
+    showToast(
+      newStatus === "Completed"
+        ? lang === "ar"
+          ? "تم إتمام الموعد بنجاح"
+          : "Appointment marked as completed"
+        : lang === "ar"
+          ? "تم إلغاء الموعد"
+          : "Appointment cancelled",
+      newStatus === "Completed" ? "success" : "info",
+    );
   };
 
   const statusColor = {
@@ -60,6 +135,53 @@ export default function DoctorDashboard() {
     Completed: "success",
     Cancelled: "error",
   };
+
+  const kpiCards = [
+    {
+      title: lang === "ar" ? "مواعيد اليوم" : "Today's Visits",
+      value: stats.todayCount,
+      icon: <TodayOutlinedIcon />,
+      color: "#0284C7",
+      bg: "#E0F2FE",
+    },
+    {
+      title: t("pendingRequests"),
+      value: stats.pendingCount,
+      icon: <PendingActionsOutlinedIcon />,
+      color: "#D97706",
+      bg: "#FEF3C7",
+    },
+    {
+      title: lang === "ar" ? "الزيارات المكتملة" : "Completed Visits",
+      value: stats.completedCount,
+      icon: <TaskAltOutlinedIcon />,
+      color: "#059669",
+      bg: "#D1FAE5",
+    },
+    {
+      title:
+        lang === "ar" ? "إجمالي الكشفيات التقديرية" : "Estimated Earnings",
+      value: `$${stats.estimatedRevenue}`,
+      subtitle:
+        stats.fee > 0
+          ? lang === "ar"
+            ? `الكشفية: $${stats.fee}`
+            : `Fee: $${stats.fee}/visit`
+          : lang === "ar"
+            ? "حدد الكشفية من ملفك"
+            : "Set fee in profile",
+      icon: <PaidOutlinedIcon />,
+      color: "#7C3AED",
+      bg: "#EDE9FE",
+    },
+  ];
+
+  const filterOptions = [
+    { value: "ALL", label: lang === "ar" ? "الكل" : "All" },
+    { value: "Pending", label: t("Pending") },
+    { value: "Completed", label: t("Completed") },
+    { value: "Cancelled", label: t("Cancelled") },
+  ];
 
   return (
     <Box>
@@ -74,6 +196,116 @@ export default function DoctorDashboard() {
         {t("doctorWorkspaceSub")}
       </Typography>
 
+      {/* بطاقات الإحصائيات والكشفيات (Doctor KPIs) */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, 1fr)",
+            lg: "repeat(4, 1fr)",
+          },
+          gap: 2.5,
+          mb: 3.5,
+        }}
+      >
+        {kpiCards.map((card, idx) => (
+          <Paper
+            key={idx}
+            sx={{
+              p: 2.5,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 2,
+            }}
+          >
+            <Box>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                fontWeight={600}
+                sx={{ mb: 0.5 }}
+              >
+                {card.title}
+              </Typography>
+              <Typography variant="h5" fontWeight={800} dir="ltr">
+                {card.value}
+              </Typography>
+              {card.subtitle && (
+                <Typography variant="caption" color="text.secondary">
+                  {card.subtitle}
+                </Typography>
+              )}
+            </Box>
+            <Box
+              sx={{
+                width: 48,
+                height: 48,
+                borderRadius: 2.5,
+                bgcolor: card.bg,
+                color: card.color,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              {card.icon}
+            </Box>
+          </Paper>
+        ))}
+      </Box>
+
+      {/* شريط البحث والفلترة الفورية */}
+      <Paper sx={{ p: 2, mb: 2.5 }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            justifyContent: "space-between",
+            alignItems: { xs: "stretch", md: "center" },
+            gap: 2,
+          }}
+        >
+          <TextField
+            size="small"
+            placeholder={
+              lang === "ar"
+                ? "بحث باسم المريض، العيادة، أو التاريخ..."
+                : "Search by patient, clinic, or date..."
+            }
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            sx={{ minWidth: { md: 320 } }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" color="action" />
+                </InputAdornment>
+              ),
+            }}
+          />
+
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            {filterOptions.map((opt) => {
+              const active = statusFilter === opt.value;
+              return (
+                <Chip
+                  key={opt.value}
+                  label={opt.label}
+                  onClick={() => setStatusFilter(opt.value)}
+                  color={active ? "primary" : "default"}
+                  variant={active ? "filled" : "outlined"}
+                  sx={{ fontWeight: 600, cursor: "pointer" }}
+                />
+              );
+            })}
+          </Stack>
+        </Box>
+      </Paper>
+
+      {/* جدول مواعيد الطبيب */}
       <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
         <Table sx={{ minWidth: 920 }}>
           <TableHead>
@@ -98,18 +330,22 @@ export default function DoctorDashboard() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {doctorAppointments.length === 0 ? (
+            {filteredAppointments.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={7}
                   align="center"
                   sx={{ py: 4, color: "text.secondary" }}
                 >
-                  {t("noDoctorAppointments")}
+                  {doctorAppointments.length === 0
+                    ? t("noDoctorAppointments")
+                    : lang === "ar"
+                      ? "لا توجد نتائج مطابقة للبحث أو الفلتر المحدد."
+                      : "No appointments match your search or filter."}
                 </TableCell>
               </TableRow>
             ) : (
-              doctorAppointments.map((app) => (
+              filteredAppointments.map((app) => (
                 <TableRow key={app.id} hover>
                   <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                     <Button
@@ -169,10 +405,9 @@ export default function DoctorDashboard() {
                         size="small"
                         variant="outlined"
                         color="success"
+                        disabled={app.status === "Completed"}
                         startIcon={<CheckCircleOutlineIcon />}
-                        onClick={() =>
-                          updateAppointmentStatus(app.id, "Completed")
-                        }
+                        onClick={() => handleStatusChange(app.id, "Completed")}
                       >
                         {t("complete")}
                       </Button>
@@ -180,10 +415,9 @@ export default function DoctorDashboard() {
                         size="small"
                         variant="outlined"
                         color="error"
+                        disabled={app.status === "Cancelled"}
                         startIcon={<CancelOutlinedIcon />}
-                        onClick={() =>
-                          updateAppointmentStatus(app.id, "Cancelled")
-                        }
+                        onClick={() => handleStatusChange(app.id, "Cancelled")}
                       >
                         {t("cancel")}
                       </Button>

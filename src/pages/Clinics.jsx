@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
@@ -22,8 +23,11 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import LocalHospitalIcon from "@mui/icons-material/LocalHospital";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 
 export default function Clinics() {
+  const { user } = useAuth();
   const {
     clinics,
     users,
@@ -35,6 +39,18 @@ export default function Clinics() {
   const { t, lang } = useLanguage();
   const { confirmAction, showToast } = useConfirm();
 
+  const isClinicAdminOnly = user?.role === "doctor" && Boolean(user?.isAdmin);
+
+  // العيادات المرئية: الآدمن العام يرى الكل، والطبيب المدير يرى عياداته فقط
+  const visibleClinics = useMemo(() => {
+    if (!isClinicAdminOnly) return clinics;
+    return clinics.filter(
+      (c) =>
+        c.ownerUsername === user?.username ||
+        (c.doctors || []).some((d) => d.username === user?.username),
+    );
+  }, [clinics, isClinicAdminOnly, user]);
+
   const doctorsList = useMemo(() => {
     return users.filter((u) => u.role === "doctor");
   }, [users]);
@@ -44,15 +60,24 @@ export default function Clinics() {
   const [formData, setFormData] = useState({
     type: "",
     name: "",
+    city: "",
+    address: "",
+    phone: "",
     selectedDoctors: [],
   });
 
   const handleOpenAdd = () => {
-    const defaultDoc = doctorsList[0];
+    const defaultDoc = isClinicAdminOnly
+      ? doctorsList.find((d) => d.username === user?.username) || doctorsList[0]
+      : doctorsList[0];
+
     setEditingClinic(null);
     setFormData({
       type: defaultDoc?.specialty || allSpecialties[0] || "",
       name: "",
+      city: "",
+      address: "",
+      phone: "",
       selectedDoctors: defaultDoc ? [defaultDoc] : [],
     });
     setOpen(true);
@@ -67,6 +92,9 @@ export default function Clinics() {
     setFormData({
       type: clinic.type,
       name: clinic.name,
+      city: clinic.city || "",
+      address: clinic.address || "",
+      phone: clinic.phone || "",
       selectedDoctors: matchedDocs,
     });
     setOpen(true);
@@ -76,7 +104,16 @@ export default function Clinics() {
     e.preventDefault();
     if (formData.selectedDoctors.length === 0) return;
 
-    const doctorsPayload = formData.selectedDoctors.map((doc) => ({
+    let finalSelectedDocs = formData.selectedDoctors;
+    if (isClinicAdminOnly) {
+      const hasMe = finalSelectedDocs.some((d) => d.username === user?.username);
+      const meDoc = doctorsList.find((d) => d.username === user?.username);
+      if (!hasMe && meDoc) {
+        finalSelectedDocs = [meDoc, ...finalSelectedDocs];
+      }
+    }
+
+    const doctorsPayload = finalSelectedDocs.map((doc) => ({
       username: doc.username,
       name: doc.name,
       specialty: doc.specialty || formData.type,
@@ -85,7 +122,12 @@ export default function Clinics() {
     const payload = {
       type: formData.type,
       name: formData.name,
-      ownerUsername: doctorsPayload[0].username,
+      city: formData.city,
+      address: formData.address,
+      phone: formData.phone,
+      ownerUsername: isClinicAdminOnly
+        ? user.username
+        : editingClinic?.ownerUsername || doctorsPayload[0].username,
       doctors: doctorsPayload,
       doctorName: doctorsPayload[0].name,
       doctorUsername: doctorsPayload[0].username,
@@ -127,7 +169,11 @@ export default function Clinics() {
             variant="h5"
             sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
           >
-            {t("clinicsManagement")}
+            {isClinicAdminOnly
+              ? lang === "ar"
+                ? "إدارة عياداتي"
+                : "My Clinics Management"
+              : t("clinicsManagement")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {t("clinicsManagementSub")}
@@ -155,8 +201,12 @@ export default function Clinics() {
           gap: { xs: 2, sm: 3 },
         }}
       >
-        {clinics.map((clinic) => {
+        {visibleClinics.map((clinic) => {
           const clinicDoctors = clinic.doctors || [];
+          const fullAddress = [clinic.city, clinic.address]
+            .filter(Boolean)
+            .join(" — ");
+
           return (
             <Paper
               key={clinic.id}
@@ -164,49 +214,80 @@ export default function Clinics() {
                 p: { xs: 2.2, sm: 3 },
                 display: "flex",
                 flexDirection: "column",
+                justifyContent: "space-between",
                 gap: 2,
               }}
             >
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: 1,
-                }}
-              >
-                <Chip
-                  icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
-                  label={clinic.type}
-                  color="primary"
-                  variant="outlined"
-                  size="small"
-                  sx={{ fontWeight: 600, maxWidth: "70%" }}
-                />
-                <Stack direction="row" spacing={0.5} flexShrink={0}>
-                  <IconButton
-                    size="small"
+              <Stack spacing={1.5}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: 1,
+                  }}
+                >
+                  <Chip
+                    icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
+                    label={clinic.type}
                     color="primary"
-                    onClick={() => handleOpenEdit(clinic)}
-                  >
-                    <EditOutlinedIcon fontSize="small" />
-                  </IconButton>
-                  <IconButton
+                    variant="outlined"
                     size="small"
-                    color="error"
-                    onClick={() =>
-                      confirmAction({
-                        type: "delete",
-                        onConfirm: () => deleteClinic(clinic.id),
-                      })
-                    }
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
-                </Stack>
-              </Box>
+                    sx={{ fontWeight: 600, maxWidth: "70%" }}
+                  />
+                  <Stack direction="row" spacing={0.5} flexShrink={0}>
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => handleOpenEdit(clinic)}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() =>
+                        confirmAction({
+                          type: "delete",
+                          onConfirm: () => deleteClinic(clinic.id),
+                        })
+                      }
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                </Box>
 
-              <Typography variant="h6">{clinic.name}</Typography>
+                <Typography variant="h6">{clinic.name}</Typography>
+
+                {/* العنوان ورقم الهاتف */}
+                <Stack spacing={0.8} sx={{ color: "text.secondary" }}>
+                  <Box
+                    sx={{ display: "flex", alignItems: "flex-start", gap: 0.8 }}
+                  >
+                    <LocationOnOutlinedIcon
+                      fontSize="small"
+                      sx={{ color: "primary.main", mt: 0.2, flexShrink: 0 }}
+                    />
+                    <Typography variant="body2">
+                      {fullAddress ||
+                        (lang === "ar"
+                          ? "لم يُحدد العنوان بعد"
+                          : "Address not specified")}
+                    </Typography>
+                  </Box>
+
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                    <PhoneOutlinedIcon
+                      fontSize="small"
+                      sx={{ color: "secondary.main", flexShrink: 0 }}
+                    />
+                    <Typography variant="body2" dir="ltr">
+                      {clinic.phone || "—"}
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Stack>
 
               <Box
                 sx={{
@@ -309,11 +390,6 @@ export default function Clinics() {
                   <TextField
                     {...params}
                     label={t("clinicType")}
-                    placeholder={
-                      lang === "ar"
-                        ? "اختر نوع العيادة أو اكتب تخصصاً جديداً..."
-                        : "Select or type a clinic specialty..."
-                    }
                     fullWidth
                     required
                   />
@@ -328,6 +404,42 @@ export default function Clinics() {
                 }
                 fullWidth
                 required
+              />
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2,
+                }}
+              >
+                <TextField
+                  label={t("city")}
+                  value={formData.city}
+                  onChange={(e) =>
+                    setFormData({ ...formData, city: e.target.value })
+                  }
+                  fullWidth
+                />
+
+                <TextField
+                  label={t("clinicPhone")}
+                  value={formData.phone}
+                  onChange={(e) =>
+                    setFormData({ ...formData, phone: e.target.value })
+                  }
+                  inputProps={{ dir: "ltr" }}
+                  fullWidth
+                />
+              </Box>
+
+              <TextField
+                label={t("clinicAddress")}
+                value={formData.address}
+                onChange={(e) =>
+                  setFormData({ ...formData, address: e.target.value })
+                }
+                fullWidth
               />
             </Stack>
           </DialogContent>

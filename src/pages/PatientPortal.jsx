@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useData } from "../context/DataContext";
+import { useData, DEFAULT_WORK_DAYS } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
 import {
@@ -23,6 +23,25 @@ import {
 } from "@mui/material";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
+import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+
+const DAY_NAMES = [
+  { ar: "الأحد", en: "Sun" },
+  { ar: "الإثنين", en: "Mon" },
+  { ar: "الثلاثاء", en: "Tue" },
+  { ar: "الأربعاء", en: "Wed" },
+  { ar: "الخميس", en: "Thu" },
+  { ar: "الجمعة", en: "Fri" },
+  { ar: "السبت", en: "Sat" },
+];
+
+const getDayIndexFromStr = (dateStr) => {
+  if (!dateStr) return 0;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d).getDay();
+};
 
 const TIME_SLOTS_12H = [
   "09:00 AM",
@@ -45,7 +64,6 @@ const TIME_SLOTS_12H = [
   "06:30 PM",
 ];
 
-// تحويل وقت 12 ساعة إلى دقائق من بداية اليوم للمقارنة الدقيقة
 const time12hToMinutes = (timeStr) => {
   if (!timeStr) return 0;
   const [clock, period] = timeStr.split(" ");
@@ -91,7 +109,10 @@ export default function PatientPortal() {
     for (let i = 0; i < 14; i++) {
       const d = new Date();
       d.setDate(d.getDate() + i);
-      days.push(d.toISOString().split("T")[0]);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      days.push(`${yyyy}-${mm}-${dd}`);
     }
     return days;
   }, []);
@@ -133,7 +154,6 @@ export default function PatientPortal() {
     return clinics.find((c) => String(c.id) === String(selectedClinicId));
   }, [clinics, selectedClinicId]);
 
-  // قائمة الأطباء العاملين في العيادة المختارة
   const clinicDoctors = useMemo(() => {
     return selectedClinic?.doctors || [];
   }, [selectedClinic]);
@@ -155,7 +175,29 @@ export default function PatientPortal() {
     return users.find((u) => u.username === selectedDoctorUsername);
   }, [users, selectedDoctorUsername]);
 
-  // تصفية الساعات المتاحة حسب دوام الطبيب المختار
+  // أيام دوام الطبيب المختار
+  const doctorWorkDays = useMemo(() => {
+    return Array.isArray(selectedDoctorFull?.workDays) &&
+      selectedDoctorFull.workDays.length > 0
+      ? selectedDoctorFull.workDays
+      : DEFAULT_WORK_DAYS;
+  }, [selectedDoctorFull]);
+
+  const isDateOff = (dateStr) => {
+    if (!dateStr) return false;
+    return !doctorWorkDays.includes(getDayIndexFromStr(dateStr));
+  };
+
+  // الانتقال التلقائي لأقرب يوم دوام متاح إذا كان التاريخ المحدد يوم إجازة للطبيب
+  useEffect(() => {
+    if (!date || isDateOff(date)) {
+      const firstWorkingDate = upcomingDates.find((d) => !isDateOff(d));
+      if (firstWorkingDate) {
+        setDate(firstWorkingDate);
+      }
+    }
+  }, [doctorWorkDays, upcomingDates, date]);
+
   const doctorWorkingSlots = useMemo(() => {
     const startMins = time12hToMinutes(
       selectedDoctorFull?.workStart || "09:00 AM",
@@ -167,13 +209,20 @@ export default function PatientPortal() {
     });
   }, [selectedDoctorFull]);
 
-  // حساب الساعات المحجوزة أو المنقضية
   const unavailableSlotsMap = useMemo(() => {
     const map = new Map();
     if (!selectedDoctorUsername || !date) return map;
 
+    if (isDateOff(date)) {
+      doctorWorkingSlots.forEach((slot) => map.set(slot, "dayOff"));
+      return map;
+    }
+
     const now = new Date();
-    const todayStr = now.toISOString().split("T")[0];
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${yyyy}-${mm}-${dd}`;
     const currentMins = now.getHours() * 60 + now.getMinutes();
 
     doctorWorkingSlots.forEach((slot) => {
@@ -193,7 +242,13 @@ export default function PatientPortal() {
     });
 
     return map;
-  }, [appointments, selectedDoctorUsername, date, doctorWorkingSlots]);
+  }, [
+    appointments,
+    selectedDoctorUsername,
+    date,
+    doctorWorkingSlots,
+    doctorWorkDays,
+  ]);
 
   useEffect(() => {
     if (!doctorWorkingSlots.includes(time) || unavailableSlotsMap.has(time)) {
@@ -216,7 +271,9 @@ export default function PatientPortal() {
     const chosenDoc = clinicDoctors.find(
       (d) => d.username === selectedDoctorUsername,
     );
-    if (!selectedClinic || !chosenDoc || !date || !time) return;
+    if (!selectedClinic || !chosenDoc || !date || !time || isDateOff(date)) {
+      return;
+    }
 
     const res = addAppointment({
       patientName: user.name,
@@ -248,6 +305,17 @@ export default function PatientPortal() {
     Completed: "success",
     Cancelled: "error",
   };
+
+  const selectedClinicLocation = [selectedClinic?.city, selectedClinic?.address]
+    .filter(Boolean)
+    .join(" — ");
+
+  const formattedWorkDays = useMemo(() => {
+    return doctorWorkDays
+      .map((id) => DAY_NAMES[id]?.[lang === "ar" ? "ar" : "en"])
+      .filter(Boolean)
+      .join("، ");
+  }, [doctorWorkDays, lang]);
 
   return (
     <Box>
@@ -281,7 +349,6 @@ export default function PatientPortal() {
 
         <form onSubmit={handleBook}>
           <Stack spacing={2.5}>
-            {/* الصف الأول: التخصص + العيادة + الطبيب */}
             <Box
               sx={{
                 display: "grid",
@@ -351,7 +418,75 @@ export default function PatientPortal() {
               </TextField>
             </Box>
 
-            {/* الصف الثاني: التاريخ + الوقت + زر التأكيد */}
+            {/* بطاقة عرض عنوان العيادة وأرقام التواصل وأيام دوام الطبيب */}
+            {selectedClinic && (
+              <Box
+                sx={{
+                  p: 1.8,
+                  borderRadius: 2.5,
+                  bgcolor: "#F8FAFC",
+                  border: "1px solid #E2E8F0",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 1.2,
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: { xs: "column", sm: "row" },
+                    justifyContent: "space-between",
+                    alignItems: { xs: "flex-start", sm: "center" },
+                    gap: 1,
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                    <LocationOnOutlinedIcon fontSize="small" color="primary" />
+                    <Typography variant="body2" fontWeight={500}>
+                      {selectedClinicLocation || "—"}
+                    </Typography>
+                  </Box>
+                  {selectedClinic.phone && (
+                    <Box
+                      sx={{ display: "flex", alignItems: "center", gap: 0.8 }}
+                    >
+                      <PhoneOutlinedIcon fontSize="small" color="secondary" />
+                      <Typography variant="body2" fontWeight={600} dir="ltr">
+                        {selectedClinic.phone}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+
+                {selectedDoctorFull && (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.8,
+                      pt: 1,
+                      borderTop: "1px dashed #CBD5E1",
+                      color: "text.secondary",
+                    }}
+                  >
+                    <AccessTimeOutlinedIcon fontSize="small" color="action" />
+                    <Typography variant="caption" fontWeight={600}>
+                      {lang === "ar" ? "أيام الدوام:" : "Working Days:"}{" "}
+                      <span style={{ color: "#0F172A" }}>
+                        {formattedWorkDays}
+                      </span>{" "}
+                      (
+                      <span dir="ltr">
+                        {selectedDoctorFull.workStart || "09:00 AM"} -{" "}
+                        {selectedDoctorFull.workEnd || "06:30 PM"}
+                      </span>
+                      )
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+            )}
+
             <Box
               sx={{
                 display: "grid",
@@ -364,25 +499,59 @@ export default function PatientPortal() {
                 options={upcomingDates}
                 value={date || null}
                 onChange={(_, newValue) => {
-                  if (newValue) setDate(newValue);
+                  if (newValue && !isDateOff(newValue)) {
+                    setDate(newValue);
+                  }
+                }}
+                getOptionDisabled={(option) => isDateOff(option)}
+                getOptionLabel={(option) => {
+                  const dayLabel =
+                    DAY_NAMES[getDayIndexFromStr(option)]?.[
+                      lang === "ar" ? "ar" : "en"
+                    ] || "";
+                  return `${option} (${dayLabel})`;
                 }}
                 disableClearable
                 openOnFocus
                 slotProps={BOTTOM_ONLY_AUTOCOMPLETE_PROPS}
                 renderOption={(props, option) => {
                   const { key, ...rest } = props;
+                  const off = isDateOff(option);
+                  const dayLabel =
+                    DAY_NAMES[getDayIndexFromStr(option)]?.[
+                      lang === "ar" ? "ar" : "en"
+                    ] || "";
                   return (
                     <Box
                       component="li"
                       key={key}
                       {...rest}
                       sx={{
+                        display: "flex",
+                        justifyContent: "space-between !important",
+                        alignItems: "center",
+                        width: "100%",
                         py: 1,
                         px: 2,
                         fontWeight: option === date ? 700 : 400,
                       }}
                     >
-                      <span dir="ltr">{option}</span>
+                      <span>
+                        <span dir="ltr">{option}</span> • {dayLabel}
+                      </span>
+                      {off && (
+                        <Chip
+                          label={lang === "ar" ? "إجازة" : "Day off"}
+                          size="small"
+                          color="default"
+                          variant="outlined"
+                          sx={{
+                            height: 22,
+                            fontSize: "0.72rem",
+                            fontWeight: 600,
+                          }}
+                        />
+                      )}
                     </Box>
                   );
                 }}
@@ -394,7 +563,6 @@ export default function PatientPortal() {
                     inputProps={{
                       ...params.inputProps,
                       readOnly: true,
-                      dir: "ltr",
                     }}
                   />
                 )}
@@ -474,7 +642,11 @@ export default function PatientPortal() {
                 size="large"
                 startIcon={<EventAvailableIcon />}
                 disabled={
-                  !selectedClinicId || !selectedDoctorUsername || !date || !time
+                  !selectedClinicId ||
+                  !selectedDoctorUsername ||
+                  !date ||
+                  !time ||
+                  isDateOff(date)
                 }
                 fullWidth
                 sx={{ height: 53, px: 3 }}

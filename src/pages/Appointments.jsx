@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
@@ -47,10 +48,33 @@ const TIME_SLOTS_12H = [
 ];
 
 export default function Appointments() {
+  const { user } = useAuth();
   const { appointments, clinics, updateAppointment, deleteAppointment } =
     useData();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { confirmAction } = useConfirm();
+
+  const isClinicAdminOnly = user?.role === "doctor" && Boolean(user?.isAdmin);
+
+  // العيادات والمواعيد ضمن نطاق صلاحيات المستخدم
+  const visibleClinics = useMemo(() => {
+    if (!isClinicAdminOnly) return clinics;
+    return clinics.filter(
+      (c) =>
+        c.ownerUsername === user?.username ||
+        (c.doctors || []).some((d) => d.username === user?.username),
+    );
+  }, [clinics, isClinicAdminOnly, user]);
+
+  const visibleAppointments = useMemo(() => {
+    if (!isClinicAdminOnly) return appointments;
+    const myClinicIds = new Set(visibleClinics.map((c) => String(c.id)));
+    return appointments.filter(
+      (app) =>
+        myClinicIds.has(String(app.clinicId)) ||
+        app.doctorUsername === user?.username,
+    );
+  }, [appointments, visibleClinics, isClinicAdminOnly, user]);
 
   const [editingApp, setEditingApp] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -80,7 +104,7 @@ export default function Appointments() {
   const handleOpenEdit = (app) => {
     setEditingApp(app);
     setEditForm({
-      clinicId: app.clinicId || clinics[0]?.id || "",
+      clinicId: app.clinicId || visibleClinics[0]?.id || "",
       date: app.date,
       time: app.time,
       status: app.status,
@@ -92,7 +116,7 @@ export default function Appointments() {
     e.preventDefault();
     if (!editingApp) return;
 
-    const chosenClinic = clinics.find(
+    const chosenClinic = visibleClinics.find(
       (c) => String(c.id) === String(editForm.clinicId),
     );
     confirmAction({
@@ -146,7 +170,11 @@ export default function Appointments() {
         gutterBottom
         sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
       >
-        {t("allAppointments")}
+        {isClinicAdminOnly
+          ? lang === "ar"
+            ? "مواعيد عياداتي"
+            : "My Clinics Appointments"
+          : t("allAppointments")}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5 }}>
         {t("allAppointmentsSub")}
@@ -176,7 +204,7 @@ export default function Appointments() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {appointments.length === 0 ? (
+            {visibleAppointments.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={7}
@@ -187,7 +215,7 @@ export default function Appointments() {
                 </TableCell>
               </TableRow>
             ) : (
-              appointments.map((app) => (
+              visibleAppointments.map((app) => (
                 <TableRow key={app.id} hover>
                   <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                     {app.patientName}
@@ -272,7 +300,7 @@ export default function Appointments() {
                 }
                 fullWidth
               >
-                {clinics.map((c) => (
+                {visibleClinics.map((c) => (
                   <MenuItem key={c.id} value={c.id}>
                     {c.name} — {c.type} ({c.doctorName})
                   </MenuItem>

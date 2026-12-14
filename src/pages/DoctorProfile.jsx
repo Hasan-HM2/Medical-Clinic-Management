@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useData } from "../context/DataContext";
+import { useData, DEFAULT_WORK_DAYS } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useConfirm } from "../context/ConfirmContext";
 import {
@@ -17,7 +17,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  IconButton,
   Avatar,
 } from "@mui/material";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
@@ -26,7 +25,20 @@ import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import GroupAddOutlinedIcon from "@mui/icons-material/GroupAddOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
+
+const DAYS_OF_WEEK = [
+  { id: 0, ar: "الأحد", en: "Sunday" },
+  { id: 1, ar: "الإثنين", en: "Monday" },
+  { id: 2, ar: "الثلاثاء", en: "Tuesday" },
+  { id: 3, ar: "الأربعاء", en: "Wednesday" },
+  { id: 4, ar: "الخميس", en: "Thursday" },
+  { id: 5, ar: "الجمعة", en: "Friday" },
+  { id: 6, ar: "السبت", en: "Saturday" },
+];
 
 const TIME_SLOTS_12H = [
   "09:00 AM",
@@ -107,6 +119,7 @@ export default function DoctorProfile() {
     experience: "",
     consultationFee: "",
     bio: "",
+    workDays: DEFAULT_WORK_DAYS,
     workStart: "09:00 AM",
     workEnd: "06:30 PM",
   });
@@ -119,17 +132,43 @@ export default function DoctorProfile() {
       experience: currentDoctorRecord.experience || "",
       consultationFee: currentDoctorRecord.consultationFee || "",
       bio: currentDoctorRecord.bio || "",
+      workDays:
+        Array.isArray(currentDoctorRecord.workDays) &&
+        currentDoctorRecord.workDays.length > 0
+          ? currentDoctorRecord.workDays
+          : DEFAULT_WORK_DAYS,
       workStart: currentDoctorRecord.workStart || "09:00 AM",
       workEnd: currentDoctorRecord.workEnd || "06:30 PM",
     });
   }, [currentDoctorRecord]);
 
-  // نافذة إنشاء / تعديل عيادة وإدارة فريق الأطباء فيها
+  const toggleWorkDay = (dayId) => {
+    setProfileForm((prev) => {
+      const exists = prev.workDays.includes(dayId);
+      if (exists && prev.workDays.length === 1) {
+        showToast(
+          lang === "ar"
+            ? "يجب تحديد يوم دوام واحد على الأقل"
+            : "At least one working day must be selected",
+          "warning",
+        );
+        return prev;
+      }
+      const nextDays = exists
+        ? prev.workDays.filter((d) => d !== dayId)
+        : [...prev.workDays, dayId].sort((a, b) => a - b);
+      return { ...prev, workDays: nextDays };
+    });
+  };
+
   const [clinicDialogOpen, setClinicDialogOpen] = useState(false);
   const [editingClinic, setEditingClinic] = useState(null);
   const [clinicForm, setClinicForm] = useState({
     name: "",
     type: "",
+    city: "",
+    address: "",
+    phone: "",
     selectedDoctors: [],
   });
 
@@ -144,6 +183,7 @@ export default function DoctorProfile() {
       experience: profileForm.experience.toString().trim(),
       consultationFee: profileForm.consultationFee.toString().trim(),
       bio: profileForm.bio.trim(),
+      workDays: profileForm.workDays,
       workStart: profileForm.workStart,
       workEnd: profileForm.workEnd,
     };
@@ -159,6 +199,9 @@ export default function DoctorProfile() {
     setClinicForm({
       name: "",
       type: profileForm.specialty || allSpecialties[0] || "",
+      city: "",
+      address: "",
+      phone: profileForm.phone || "",
       selectedDoctors: meDoc ? [meDoc] : [],
     });
     setClinicDialogOpen(true);
@@ -173,6 +216,9 @@ export default function DoctorProfile() {
     setClinicForm({
       name: clinic.name,
       type: clinic.type,
+      city: clinic.city || "",
+      address: clinic.address || "",
+      phone: clinic.phone || "",
       selectedDoctors: matched,
     });
     setClinicDialogOpen(true);
@@ -184,7 +230,6 @@ export default function DoctorProfile() {
       return;
     }
 
-    // ضمان بقاء الطبيب الحالي ضمن أطباء عيادته
     const hasCurrentDoc = clinicForm.selectedDoctors.some(
       (d) => d.username === user?.username,
     );
@@ -203,6 +248,9 @@ export default function DoctorProfile() {
     const payload = {
       name: clinicForm.name.trim(),
       type: clinicForm.type.trim(),
+      city: clinicForm.city.trim(),
+      address: clinicForm.address.trim(),
+      phone: clinicForm.phone.trim(),
       ownerUsername: editingClinic?.ownerUsername || user.username,
       doctors: doctorsPayload,
       doctorName: doctorsPayload[0].name,
@@ -239,7 +287,7 @@ export default function DoctorProfile() {
         {t("doctorProfileSub")}
       </Typography>
 
-      {/* القسم الأول: الملف المهني وساعات الدوام */}
+      {/* القسم الأول: الملف المهني وأيام وساعات الدوام */}
       <Paper sx={{ p: { xs: 2.2, sm: 3.5 }, mb: 4 }}>
         <Box
           sx={{
@@ -370,6 +418,52 @@ export default function DoctorProfile() {
 
             <Divider />
 
+            {/* أيام الدوام الأسبوعية */}
+            <Box>
+              <Stack
+                direction="row"
+                spacing={1}
+                alignItems="center"
+                sx={{ mb: 1.5 }}
+              >
+                <EventAvailableOutlinedIcon color="primary" fontSize="small" />
+                <Typography variant="subtitle1" fontWeight={700}>
+                  {lang === "ar" ? "أيام الدوام الأسبوعية" : "Working Days"}
+                </Typography>
+              </Stack>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                display="block"
+                sx={{ mb: 1.5 }}
+              >
+                {lang === "ar"
+                  ? "حدد الأيام التي تتواجد فيها بالعيادة؛ سيتم تعطيل باقي الأيام تلقائياً في تقويم الحجز لدى المرضى."
+                  : "Select your active clinic days; unselected days will automatically be disabled for patient bookings."}
+              </Typography>
+
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {DAYS_OF_WEEK.map((day) => {
+                  const active = profileForm.workDays.includes(day.id);
+                  return (
+                    <Chip
+                      key={day.id}
+                      label={lang === "ar" ? day.ar : day.en}
+                      onClick={() => toggleWorkDay(day.id)}
+                      color={active ? "primary" : "default"}
+                      variant={active ? "filled" : "outlined"}
+                      sx={{
+                        fontWeight: 600,
+                        px: 1,
+                        cursor: "pointer",
+                      }}
+                    />
+                  );
+                })}
+              </Stack>
+            </Box>
+
+            {/* ساعات الدوام اليومية */}
             <Box>
               <Stack
                 direction="row"
@@ -468,7 +562,7 @@ export default function DoctorProfile() {
         </form>
       </Paper>
 
-      {/* القسم الثاني: إدارة عيادات الطبيب وإضافة أطباء زملاء */}
+      {/* القسم الثاني: إدارة عيادات الطبيب وعناوينها وأرقام تواصلها */}
       <Box
         sx={{
           display: "flex",
@@ -502,6 +596,10 @@ export default function DoctorProfile() {
       >
         {myClinics.map((clinic) => {
           const team = clinic.doctors || [];
+          const fullAddress = [clinic.city, clinic.address]
+            .filter(Boolean)
+            .join(" — ");
+
           return (
             <Paper
               key={clinic.id}
@@ -509,37 +607,67 @@ export default function DoctorProfile() {
                 p: { xs: 2.2, sm: 3 },
                 display: "flex",
                 flexDirection: "column",
+                justifyContent: "space-between",
                 gap: 2,
               }}
             >
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: 1,
-                }}
-              >
-                <Chip
-                  icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
-                  label={clinic.type}
-                  color="primary"
-                  variant="outlined"
-                  size="small"
-                  sx={{ fontWeight: 600 }}
-                />
-
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<EditOutlinedIcon />}
-                  onClick={() => openEditClinic(clinic)}
+              <Stack spacing={1.5}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: 1,
+                  }}
                 >
-                  {t("edit")}
-                </Button>
-              </Box>
+                  <Chip
+                    icon={<LocalHospitalIcon sx={{ fontSize: 16 }} />}
+                    label={clinic.type}
+                    color="primary"
+                    variant="outlined"
+                    size="small"
+                    sx={{ fontWeight: 600 }}
+                  />
 
-              <Typography variant="h6">{clinic.name}</Typography>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<EditOutlinedIcon />}
+                    onClick={() => openEditClinic(clinic)}
+                  >
+                    {t("edit")}
+                  </Button>
+                </Box>
+
+                <Typography variant="h6">{clinic.name}</Typography>
+
+                <Stack spacing={0.8} sx={{ color: "text.secondary" }}>
+                  <Box
+                    sx={{ display: "flex", alignItems: "flex-start", gap: 0.8 }}
+                  >
+                    <LocationOnOutlinedIcon
+                      fontSize="small"
+                      sx={{ color: "primary.main", mt: 0.2, flexShrink: 0 }}
+                    />
+                    <Typography variant="body2">
+                      {fullAddress ||
+                        (lang === "ar"
+                          ? "أضف عنوان العيادة ليظهر للمرضى"
+                          : "Add clinic address for patients")}
+                    </Typography>
+                  </Box>
+
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                    <PhoneOutlinedIcon
+                      fontSize="small"
+                      sx={{ color: "secondary.main", flexShrink: 0 }}
+                    />
+                    <Typography variant="body2" dir="ltr">
+                      {clinic.phone || "—"}
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Stack>
 
               <Box sx={{ pt: 1.5, borderTop: "1px solid #F1F5F9" }}>
                 <Stack
@@ -579,7 +707,7 @@ export default function DoctorProfile() {
         })}
       </Box>
 
-      {/* نافذة إنشاء / تعديل العيادة وإضافة أطباء لها */}
+      {/* نافذة إنشاء / تعديل العيادة وعنوانها وأرقامها */}
       <Dialog
         open={clinicDialogOpen}
         onClose={() => setClinicDialogOpen(false)}
@@ -597,11 +725,6 @@ export default function DoctorProfile() {
                 value={clinicForm.name}
                 onChange={(e) =>
                   setClinicForm({ ...clinicForm, name: e.target.value })
-                }
-                placeholder={
-                  lang === "ar"
-                    ? "مثال: مركز النور التخصصي"
-                    : "e.g., Al-Noor Specialty Center"
                 }
                 fullWidth
                 required
@@ -627,6 +750,42 @@ export default function DoctorProfile() {
                 )}
               />
 
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2,
+                }}
+              >
+                <TextField
+                  label={t("city")}
+                  value={clinicForm.city}
+                  onChange={(e) =>
+                    setClinicForm({ ...clinicForm, city: e.target.value })
+                  }
+                  fullWidth
+                />
+
+                <TextField
+                  label={t("clinicPhone")}
+                  value={clinicForm.phone}
+                  onChange={(e) =>
+                    setClinicForm({ ...clinicForm, phone: e.target.value })
+                  }
+                  inputProps={{ dir: "ltr" }}
+                  fullWidth
+                />
+              </Box>
+
+              <TextField
+                label={t("clinicAddress")}
+                value={clinicForm.address}
+                onChange={(e) =>
+                  setClinicForm({ ...clinicForm, address: e.target.value })
+                }
+                fullWidth
+              />
+
               <Autocomplete
                 multiple
                 options={doctorsList}
@@ -644,11 +803,6 @@ export default function DoctorProfile() {
                   <TextField
                     {...params}
                     label={t("addDoctorToClinic")}
-                    placeholder={
-                      lang === "ar"
-                        ? "اختر الأطباء العاملين في هذه العيادة..."
-                        : "Select doctors practicing in this clinic..."
-                    }
                     fullWidth
                   />
                 )}

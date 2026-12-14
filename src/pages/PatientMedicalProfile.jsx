@@ -40,6 +40,8 @@ import BloodtypeIcon from "@mui/icons-material/Bloodtype";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import MonitorHeartOutlinedIcon from "@mui/icons-material/MonitorHeartOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import ContactPhoneOutlinedIcon from "@mui/icons-material/ContactPhoneOutlined";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "—"];
 
@@ -80,6 +82,10 @@ export default function PatientMedicalProfile() {
       age: "—",
       phone: "—",
       gender: "Male",
+      city: "",
+      address: "",
+      emergencyContactName: "",
+      emergencyContactPhone: "",
       bloodType: "—",
       allergies: "None",
       chronicConditions: "None",
@@ -92,7 +98,9 @@ export default function PatientMedicalProfile() {
 
   const doctorClinicName = useMemo(() => {
     const docClinic = clinics.find(
-      (c) => c.doctorUsername === doctorUser?.username,
+      (c) =>
+        c.doctorUsername === doctorUser?.username ||
+        (c.doctors || []).some((d) => d.username === doctorUser?.username),
     );
     return docClinic?.name || (lang === "ar" ? "العيادة التخصصية" : "Clinic");
   }, [clinics, doctorUser, lang]);
@@ -146,11 +154,17 @@ export default function PatientMedicalProfile() {
     showToast(t("medicalInfoUpdated"), "success");
   };
 
-  // توليد وطباعة/حفظ الملف الطبي بصيغة PDF مع دعم العربية والإنكليزية
   const handleExportPdf = () => {
     const isAr = lang === "ar";
     const todayStr = new Date().toISOString().split("T")[0];
     const genderLabel = patientInfo.gender === "Male" ? t("male") : t("female");
+    const fullAddress =
+      [patientInfo.city, patientInfo.address].filter(Boolean).join(" — ") ||
+      "—";
+    const emergencyInfo =
+      [patientInfo.emergencyContactName, patientInfo.emergencyContactPhone]
+        .filter(Boolean)
+        .join(" • ") || "—";
 
     const recordsHtml =
       patientRecords.length === 0
@@ -250,6 +264,7 @@ export default function PatientMedicalProfile() {
             padding-bottom: 10px;
             border-bottom: 1px solid #E2E8F0;
             margin-bottom: 12px;
+            font-size: 13px;
           }
           .vitals {
             display: grid;
@@ -343,6 +358,8 @@ export default function PatientMedicalProfile() {
             <div><strong>${escapeHtml(t("gender"))}:</strong> ${escapeHtml(genderLabel)}</div>
             <div><strong>${escapeHtml(t("age"))}:</strong> ${escapeHtml(patientInfo.age)}</div>
             <div><strong>${escapeHtml(t("phone"))}:</strong> <span dir="ltr">${escapeHtml(patientInfo.phone)}</span></div>
+            <div><strong>${escapeHtml(t("address"))}:</strong> ${escapeHtml(fullAddress)}</div>
+            <div><strong>${escapeHtml(t("emergencyContactSection"))}:</strong> ${escapeHtml(emergencyInfo)}</div>
           </div>
           <div class="vitals">
             <div class="vital-item">
@@ -408,6 +425,10 @@ export default function PatientMedicalProfile() {
     Cancelled: "error",
   };
 
+  const fullAddressDisplay = [patientInfo.city, patientInfo.address]
+    .filter(Boolean)
+    .join(" — ");
+
   return (
     <Box>
       {/* شريط العنوان وأزرار التحكم */}
@@ -426,10 +447,14 @@ export default function PatientMedicalProfile() {
             variant="text"
             size="small"
             startIcon={dir === "rtl" ? <ArrowForwardIcon /> : <ArrowBackIcon />}
-            onClick={() => navigate("/doctor")}
+            onClick={() =>
+              navigate(doctorUser?.role === "doctor" ? "/doctor" : "/patients")
+            }
             sx={{ mb: 1, px: 0, fontWeight: 600 }}
           >
-            {t("backToDoctorPortal")}
+            {doctorUser?.role === "doctor"
+              ? t("backToDoctorPortal")
+              : t("patients")}
           </Button>
           <Typography
             variant="h5"
@@ -514,6 +539,30 @@ export default function PatientMedicalProfile() {
                     {patientInfo.phone}
                   </Typography>
                 </Box>
+                {fullAddressDisplay && (
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <LocationOnOutlinedIcon fontSize="small" color="primary" />
+                    <Typography variant="body2">
+                      {fullAddressDisplay}
+                    </Typography>
+                  </Box>
+                )}
+                {(patientInfo.emergencyContactName ||
+                  patientInfo.emergencyContactPhone) && (
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <ContactPhoneOutlinedIcon fontSize="small" color="error" />
+                    <Typography variant="body2">
+                      {patientInfo.emergencyContactName}{" "}
+                      {patientInfo.emergencyContactPhone ? (
+                        <span dir="ltr">
+                          ({patientInfo.emergencyContactPhone})
+                        </span>
+                      ) : (
+                        ""
+                      )}
+                    </Typography>
+                  </Box>
+                )}
               </Stack>
             </Box>
           </Box>
@@ -727,7 +776,9 @@ export default function PatientMedicalProfile() {
                   </Typography>
                 </Stack>
 
-                {rec.doctorUsername === doctorUser?.username && (
+                {(rec.doctorUsername === doctorUser?.username ||
+                  doctorUser?.role === "admin" ||
+                  doctorUser?.isAdmin) && (
                   <IconButton
                     size="small"
                     color="error"

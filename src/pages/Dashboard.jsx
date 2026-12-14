@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -19,30 +20,69 @@ import EventNoteIcon from "@mui/icons-material/EventNote";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const { clinics, patients, appointments } = useData();
-  const { t } = useLanguage();
-  const pendingCount = appointments.filter(
+  const { t, lang } = useLanguage();
+
+  const isClinicAdminOnly = user?.role === "doctor" && Boolean(user?.isAdmin);
+
+  const scopedClinics = useMemo(() => {
+    if (!isClinicAdminOnly) return clinics;
+    return clinics.filter(
+      (c) =>
+        c.ownerUsername === user?.username ||
+        (c.doctors || []).some((d) => d.username === user?.username),
+    );
+  }, [clinics, isClinicAdminOnly, user]);
+
+  const scopedAppointments = useMemo(() => {
+    if (!isClinicAdminOnly) return appointments;
+    const myClinicIds = new Set(scopedClinics.map((c) => String(c.id)));
+    return appointments.filter(
+      (app) =>
+        myClinicIds.has(String(app.clinicId)) ||
+        app.doctorUsername === user?.username,
+    );
+  }, [appointments, scopedClinics, isClinicAdminOnly, user]);
+
+  const scopedPatientsCount = useMemo(() => {
+    if (!isClinicAdminOnly) return patients.length;
+    const uniquePatientUsernames = new Set(
+      scopedAppointments.map((a) => a.patientUsername).filter(Boolean),
+    );
+    return uniquePatientUsernames.size;
+  }, [patients, scopedAppointments, isClinicAdminOnly]);
+
+  const pendingCount = scopedAppointments.filter(
     (a) => a.status === "Pending",
   ).length;
 
   const stats = [
     {
-      title: t("totalClinics"),
-      value: clinics.length,
+      title: isClinicAdminOnly
+        ? lang === "ar"
+          ? "عياداتي"
+          : "My Clinics"
+        : t("totalClinics"),
+      value: scopedClinics.length,
       icon: <LocalHospitalIcon />,
       color: "#0284C7",
       bg: "#E0F2FE",
     },
     {
-      title: t("registeredPatients"),
-      value: patients.length,
+      title: isClinicAdminOnly
+        ? lang === "ar"
+          ? "مرضى عياداتي"
+          : "My Clinics Patients"
+        : t("registeredPatients"),
+      value: scopedPatientsCount,
       icon: <PeopleIcon />,
       color: "#0D9488",
       bg: "#CCFBF1",
     },
     {
       title: t("totalAppointments"),
-      value: appointments.length,
+      value: scopedAppointments.length,
       icon: <EventNoteIcon />,
       color: "#6366F1",
       bg: "#E0E7FF",
@@ -69,7 +109,11 @@ export default function Dashboard() {
         gutterBottom
         sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
       >
-        {t("adminOverview")}
+        {isClinicAdminOnly
+          ? lang === "ar"
+            ? "ملخص إدارة عياداتي"
+            : "My Clinics Overview"
+          : t("adminOverview")}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
         {t("adminOverviewSub")}
@@ -159,7 +203,7 @@ export default function Dashboard() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {appointments.length === 0 ? (
+            {scopedAppointments.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -170,7 +214,7 @@ export default function Dashboard() {
                 </TableCell>
               </TableRow>
             ) : (
-              appointments
+              scopedAppointments
                 .slice(-5)
                 .reverse()
                 .map((app) => (

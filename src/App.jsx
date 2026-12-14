@@ -13,6 +13,7 @@ import DoctorDashboard from "./pages/DoctorDashboard";
 import DoctorProfile from "./pages/DoctorProfile";
 import PatientMedicalProfile from "./pages/PatientMedicalProfile";
 import PatientPortal from "./pages/PatientPortal";
+import PatientProfile from "./pages/PatientProfile";
 import Accounts from "./pages/Accounts";
 
 export default function App() {
@@ -21,13 +22,19 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
 
-        {/* مسارات الآدمن */}
+        {/* مسارات إدارة النظام والعيادات (متاحة للآدمن العام + مدير العيادة ضمن نطاق عياداته) */}
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/clinics" element={<Clinics />} />
             <Route path="/patients" element={<Patients />} />
             <Route path="/appointments" element={<Appointments />} />
+          </Route>
+        </Route>
+
+        {/* مسار إدارة الحسابات العامة (حصري للآدمن العام فقط) */}
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} strict />}>
+          <Route element={<MainLayout />}>
             <Route path="/accounts" element={<Accounts />} />
           </Route>
         </Route>
@@ -37,6 +44,12 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route path="/doctor" element={<DoctorDashboard />} />
             <Route path="/doctor/profile" element={<DoctorProfile />} />
+          </Route>
+        </Route>
+
+        {/* مسار الملف الطبي للمريض (متاح للطبيب وللآدمن) */}
+        <Route element={<ProtectedRoute allowedRoles={["doctor", "admin"]} />}>
+          <Route element={<MainLayout />}>
             <Route
               path="/doctor/patient/:username"
               element={<PatientMedicalProfile />}
@@ -44,10 +57,11 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* مسار المريض */}
+        {/* مسارات المريض */}
         <Route element={<ProtectedRoute allowedRoles={["patient"]} />}>
           <Route element={<MainLayout />}>
             <Route path="/patient" element={<PatientPortal />} />
+            <Route path="/patient/profile" element={<PatientProfile />} />
           </Route>
         </Route>
 

@@ -25,6 +25,7 @@ const translations = {
     doctorPortal: "Doctor Portal",
     doctorProfileMenu: "My Clinic & Profile",
     patientPortal: "My Appointments",
+    patientProfileMenu: "My Profile & Records",
     welcomeBack: "Welcome back",
     logout: "Logout",
     languageLabel: "العربية",
@@ -42,6 +43,12 @@ const translations = {
     gender: "Gender",
     male: "Male",
     female: "Female",
+    city: "City / Area",
+    address: "Detailed Address",
+    clinicPhone: "Clinic Contact Phone",
+    clinicAddress: "Clinic Location / Address",
+    emergencyContactName: "Emergency Contact Name",
+    emergencyContactPhone: "Emergency Contact Phone",
 
     // Common Actions & Table Headers
     save: "Save",
@@ -79,7 +86,7 @@ const translations = {
     // Clinics & Patients & Accounts
     clinicsManagement: "Clinics & Centers Management",
     clinicsManagementSub:
-      "Manage clinics by specialty and assign one or multiple doctors per clinic",
+      "Manage clinics by specialty, location, contact info, and assigned doctors",
     addNewClinic: "Add New Clinic",
     editClinic: "Edit Clinic",
     assignedDoctor: "Assigned Doctor",
@@ -126,7 +133,7 @@ const translations = {
     // Doctor Profile & Clinic Settings
     doctorProfileTitle: "Doctor Profile & Clinic Settings",
     doctorProfileSub:
-      "Customize your professional profile, working hours, clinic names, and collaborating doctors",
+      "Customize your professional profile, working hours, clinic names, locations, and collaborating doctors",
     personalAndProfessional: "Professional Details",
     yearsOfExperience: "Years of Experience",
     consultationFee: "Consultation Fee ($)",
@@ -143,7 +150,7 @@ const translations = {
     clinicUpdatedSuccess: "Clinic details updated successfully.",
     clinicCreatedSuccess: "New clinic created successfully.",
 
-    // Patient Portal
+    // Patient Portal & Patient Profile
     patientPortalTitle: "Patient Portal",
     patientPortalSub:
       "Select a specialty, choose a clinic and doctor, and book your visit",
@@ -162,6 +169,12 @@ const translations = {
     cancelAppointment: "Cancel Booking",
     booked: "Booked",
     passed: "Passed",
+    patientProfileTitle: "My Personal & Medical Profile",
+    patientProfileSub:
+      "Manage your residential address, emergency contact, vital medical details, and view your prescriptions",
+    personalAndAddressInfo: "Personal & Residential Information",
+    emergencyContactSection: "Emergency Contact",
+    patientProfileSaved: "Your personal and medical profile has been updated.",
   },
   ar: {
     // General & Layout
@@ -176,6 +189,7 @@ const translations = {
     doctorPortal: "بوابة الطبيب",
     doctorProfileMenu: "ملفي وعيادتي",
     patientPortal: "مواعيدي",
+    patientProfileMenu: "ملفي الشخصي والطبي",
     welcomeBack: "مرحباً بعودتك",
     logout: "تسجيل الخروج",
     languageLabel: "English",
@@ -193,6 +207,12 @@ const translations = {
     gender: "الجنس",
     male: "ذكر",
     female: "أنثى",
+    city: "المدينة / المنطقة",
+    address: "عنوان السكن التفصيلي",
+    clinicPhone: "أرقام التواصل للعيادة",
+    clinicAddress: "عنوان وموقع العيادة",
+    emergencyContactName: "اسم جهة الاتصال للطوارئ",
+    emergencyContactPhone: "رقم هاتف الطوارئ",
 
     // Common Actions & Table Headers
     save: "حفظ",
@@ -229,7 +249,7 @@ const translations = {
     // Clinics & Patients & Accounts
     clinicsManagement: "إدارة العيادات والمراكز الطبية",
     clinicsManagementSub:
-      "إدارة العيادات حسب التخصص وتعيين طبيب واحد أو عدة أطباء لكل عيادة",
+      "إدارة العيادات حسب التخصص والعنوان وأرقام التواصل وتعيين الأطباء",
     addNewClinic: "إضافة عيادة جديدة",
     editClinic: "تعديل بيانات العيادة",
     assignedDoctor: "الطبيب المسؤول",
@@ -275,7 +295,7 @@ const translations = {
     // Doctor Profile & Clinic Settings
     doctorProfileTitle: "ملف الطبيب وإعدادات العيادة",
     doctorProfileSub:
-      "تعديل بياناتك المهنية، ساعات الدوام، تسمية عيادتك الخاصة، وإضافة أطباء للعيادة",
+      "تعديل بياناتك المهنية، ساعات الدوام، تسمية عيادتك الخاصة وعنوانها، وإضافة أطباء للعيادة",
     personalAndProfessional: "البيانات المهنية والشخصية",
     yearsOfExperience: "سنوات الخبرة",
     consultationFee: "قيمة الكشفية ($)",
@@ -292,7 +312,7 @@ const translations = {
     clinicUpdatedSuccess: "تم تحديث بيانات العيادة بنجاح.",
     clinicCreatedSuccess: "تم إنشاء العيادة الجديدة بنجاح.",
 
-    // Patient Portal
+    // Patient Portal & Patient Profile
     patientPortalTitle: "بوابة المريض",
     patientPortalSub:
       "اختر التخصص، ثم حدد العيادة والطبيب المعالج واحجز موعدك بسهولة",
@@ -311,6 +331,12 @@ const translations = {
     cancelAppointment: "إلغاء الحجز",
     booked: "محجوز",
     passed: "منتهي",
+    patientProfileTitle: "ملفي الشخصي والطبي",
+    patientProfileSub:
+      "تحديث بياناتك الشخصية وعنوان السكن وجهة الطوارئ ومعلوماتك الطبية والاطلاع على وصفاتك",
+    personalAndAddressInfo: "البيانات الشخصية وعنوان السكن",
+    emergencyContactSection: "جهة الاتصال في حالات الطوارئ",
+    patientProfileSaved: "تم حفظ بياناتك الشخصية والطبية بنجاح.",
   },
 };
 

@@ -16,6 +16,8 @@ export const CLINIC_TYPES = [
   "Ophthalmology (عينية)",
 ];
 
+export const DEFAULT_WORK_DAYS = [0, 1, 2, 3, 4, 6];
+
 const initialUsers = [
   {
     id: 1,
@@ -31,11 +33,13 @@ const initialUsers = [
     password: "123",
     name: "Dr. Ahmad",
     role: "doctor",
+    isAdmin: false,
     specialty: "Cardiology (قلبية)",
     phone: "0933112233",
     experience: "10",
     consultationFee: "25",
     bio: "Consultant Cardiologist specialized in preventive cardiology and ECG diagnostics.",
+    workDays: [0, 1, 2, 3, 4],
     workStart: "09:00 AM",
     workEnd: "05:00 PM",
   },
@@ -45,11 +49,13 @@ const initialUsers = [
     password: "123",
     name: "Dr. Sara",
     role: "doctor",
+    isAdmin: false,
     specialty: "Dental (أسنان)",
     phone: "0944556677",
     experience: "7",
     consultationFee: "20",
     bio: "Cosmetic and restorative dental specialist.",
+    workDays: [0, 1, 2, 3, 4, 6],
     workStart: "09:00 AM",
     workEnd: "06:30 PM",
   },
@@ -76,6 +82,9 @@ const initialClinics = [
     id: 1,
     type: "Cardiology (قلبية)",
     name: "Al-Noor Heart Clinic",
+    city: "Damascus",
+    address: "Al-Mazzeh Highway, Medical Tower, 3rd Floor",
+    phone: "011-6655443 / 0933112233",
     ownerUsername: "dr_ahmad",
     doctors: [
       {
@@ -91,6 +100,9 @@ const initialClinics = [
     id: 2,
     type: "Dental (أسنان)",
     name: "Al-Shifa Dental Center",
+    city: "Latakia",
+    address: "Al-Ziraa Square, Al-Shifa Building, 2nd Floor",
+    phone: "041-2233445 / 0944556677",
     ownerUsername: "dr_sara",
     doctors: [
       {
@@ -106,6 +118,9 @@ const initialClinics = [
     id: 3,
     type: "Dental (أسنان)",
     name: "Smile Care Clinic",
+    city: "Jableh",
+    address: "Al-Amara Roundabout, Al-Noor Complex, 1st Floor",
+    phone: "041-8899001",
     ownerUsername: "dr_sara",
     doctors: [
       {
@@ -127,6 +142,10 @@ const initialPatients = [
     phone: "0912345678",
     gender: "Male",
     username: "patient1",
+    city: "Damascus",
+    address: "Abu Rummaneh, Al-Jalaa St., Building 14",
+    emergencyContactName: "Khaled Ahmad (Father)",
+    emergencyContactPhone: "0911223344",
     bloodType: "O+",
     allergies: "Penicillin",
     chronicConditions: "None",
@@ -138,6 +157,10 @@ const initialPatients = [
     phone: "0987654321",
     gender: "Female",
     username: "patient2",
+    city: "Latakia",
+    address: "Al-Project 7, Near University Gate",
+    emergencyContactName: "Samer Hasan (Brother)",
+    emergencyContactPhone: "0988776655",
     bloodType: "A+",
     allergies: "None",
     chronicConditions: "Mild Asthma",
@@ -154,7 +177,7 @@ const initialAppointments = [
     clinicName: "Al-Noor Heart Clinic",
     doctorName: "Dr. Ahmad",
     doctorUsername: "dr_ahmad",
-    date: "2026-12-10",
+    date: "2026-12-15",
     time: "10:00 AM",
     status: "Pending",
     notes: "",
@@ -185,11 +208,16 @@ const loadFromStorage = (key, fallback) => {
   }
 };
 
-// توحيد بنية العيادة لدعم تعدد الأطباء مع الحفاظ على التوافق مع البيانات القديمة
 const normalizeClinic = (c) => {
+  const base = {
+    ...c,
+    city: c.city || "",
+    address: c.address || "",
+    phone: c.phone || "",
+  };
   if (Array.isArray(c.doctors) && c.doctors.length > 0) {
     return {
-      ...c,
+      ...base,
       ownerUsername: c.ownerUsername || c.doctors[0].username,
       doctorName: c.doctors[0].name,
       doctorUsername: c.doctors[0].username,
@@ -205,7 +233,7 @@ const normalizeClinic = (c) => {
       ]
     : [];
   return {
-    ...c,
+    ...base,
     ownerUsername: c.ownerUsername || c.doctorUsername || "",
     doctors: fallbackDoc,
   };
@@ -261,7 +289,6 @@ export const DataProvider = ({ children }) => {
     );
   }, [users, clinics]);
 
-  // --- Users & Accounts Actions ---
   const addUserAccount = (newAccount) => {
     const exists = users.some(
       (u) =>
@@ -277,6 +304,8 @@ export const DataProvider = ({ children }) => {
       password: newAccount.password || "123",
       name: newAccount.name.trim(),
       role: newAccount.role || "patient",
+      isAdmin:
+        newAccount.role === "doctor" ? Boolean(newAccount.isAdmin) : false,
       specialty:
         newAccount.role === "doctor"
           ? (newAccount.specialty || CLINIC_TYPES[0]).trim()
@@ -285,6 +314,10 @@ export const DataProvider = ({ children }) => {
       experience: newAccount.experience || "",
       consultationFee: newAccount.consultationFee || "",
       bio: newAccount.bio || "",
+      workDays:
+        newAccount.role === "doctor"
+          ? newAccount.workDays || DEFAULT_WORK_DAYS
+          : undefined,
       workStart: newAccount.workStart || "09:00 AM",
       workEnd: newAccount.workEnd || "06:30 PM",
     };
@@ -298,6 +331,9 @@ export const DataProvider = ({ children }) => {
           id: Date.now() + 2,
           type: created.specialty,
           name: `${created.name} Clinic`,
+          city: "",
+          address: "",
+          phone: created.phone || "",
           ownerUsername: created.username,
           doctors: [
             {
@@ -322,6 +358,10 @@ export const DataProvider = ({ children }) => {
           phone: newAccount.phone || "0900000000",
           gender: newAccount.gender || "Male",
           username: created.username,
+          city: newAccount.city || "",
+          address: newAccount.address || "",
+          emergencyContactName: "",
+          emergencyContactPhone: "",
           bloodType: "—",
           allergies: "None",
           chronicConditions: "None",
@@ -332,7 +372,16 @@ export const DataProvider = ({ children }) => {
     return { success: true, user: created };
   };
 
-  // تحديث ملف الطبيب ومزامنة اسمه وتخصصه في العيادات والمواعيد تلقائياً
+  const toggleDoctorAdminRole = (id) => {
+    setUsers((prev) =>
+      prev.map((u) =>
+        String(u.id) === String(id) && u.role === "doctor"
+          ? { ...u, isAdmin: !u.isAdmin }
+          : u,
+      ),
+    );
+  };
+
   const updateDoctorProfile = (username, updatedFields) => {
     setUsers((prev) =>
       prev.map((u) =>
@@ -375,6 +424,66 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  const updatePatientProfile = (username, updatedFields) => {
+    setPatients((prev) => {
+      const exists = prev.some((p) => p.username === username);
+      if (exists) {
+        return prev.map((p) =>
+          p.username === username
+            ? {
+                ...p,
+                ...updatedFields,
+                age:
+                  updatedFields.age !== undefined
+                    ? Number(updatedFields.age)
+                    : p.age,
+              }
+            : p,
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: Date.now(),
+          username,
+          name: updatedFields.name || username,
+          age: Number(updatedFields.age) || 25,
+          phone: updatedFields.phone || "—",
+          gender: updatedFields.gender || "Male",
+          city: updatedFields.city || "",
+          address: updatedFields.address || "",
+          emergencyContactName: updatedFields.emergencyContactName || "",
+          emergencyContactPhone: updatedFields.emergencyContactPhone || "",
+          bloodType: updatedFields.bloodType || "—",
+          allergies: updatedFields.allergies || "None",
+          chronicConditions: updatedFields.chronicConditions || "None",
+        },
+      ];
+    });
+
+    if (updatedFields.name) {
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.username === username ? { ...u, name: updatedFields.name } : u,
+        ),
+      );
+      setAppointments((prev) =>
+        prev.map((app) =>
+          app.patientUsername === username
+            ? { ...app, patientName: updatedFields.name }
+            : app,
+        ),
+      );
+      setMedicalRecords((prev) =>
+        prev.map((rec) =>
+          rec.patientUsername === username
+            ? { ...rec, patientName: updatedFields.name }
+            : rec,
+        ),
+      );
+    }
+  };
+
   const deleteUserAccount = (id) => {
     const targetUser = users.find((u) => String(u.id) === String(id));
     setUsers((prev) => prev.filter((u) => String(u.id) !== String(id)));
@@ -394,12 +503,14 @@ export const DataProvider = ({ children }) => {
     }
   };
 
-  // --- Clinics Actions ---
   const addClinic = (clinic) => {
     const normalized = normalizeClinic({
       ...clinic,
       type: clinic.type.trim(),
       name: clinic.name.trim(),
+      city: (clinic.city || "").trim(),
+      address: (clinic.address || "").trim(),
+      phone: (clinic.phone || "").trim(),
       id: Date.now(),
     });
     setClinics((prev) => [...prev, normalized]);
@@ -414,6 +525,18 @@ export const DataProvider = ({ children }) => {
           ...updatedFields,
           type: updatedFields.type?.trim() || c.type,
           name: updatedFields.name?.trim() || c.name,
+          city:
+            updatedFields.city !== undefined
+              ? updatedFields.city.trim()
+              : c.city,
+          address:
+            updatedFields.address !== undefined
+              ? updatedFields.address.trim()
+              : c.address,
+          phone:
+            updatedFields.phone !== undefined
+              ? updatedFields.phone.trim()
+              : c.phone,
         };
         return normalizeClinic(merged);
       }),
@@ -434,7 +557,6 @@ export const DataProvider = ({ children }) => {
     setClinics((prev) => prev.filter((c) => String(c.id) !== String(id)));
   };
 
-  // --- Patients Actions ---
   const addPatient = (patient) => {
     const generatedUsername =
       patient.username ||
@@ -449,6 +571,10 @@ export const DataProvider = ({ children }) => {
         age: Number(patient.age),
         id: Date.now(),
         username: generatedUsername,
+        city: patient.city || "",
+        address: patient.address || "",
+        emergencyContactName: patient.emergencyContactName || "",
+        emergencyContactPhone: patient.emergencyContactPhone || "",
         bloodType: patient.bloodType || "—",
         allergies: patient.allergies || "None",
         chronicConditions: patient.chronicConditions || "None",
@@ -490,6 +616,10 @@ export const DataProvider = ({ children }) => {
           age: 25,
           phone: "—",
           gender: "Male",
+          city: "",
+          address: "",
+          emergencyContactName: "",
+          emergencyContactPhone: "",
           ...medicalFields,
         },
       ];
@@ -500,7 +630,6 @@ export const DataProvider = ({ children }) => {
     setPatients((prev) => prev.filter((p) => String(p.id) !== String(id)));
   };
 
-  // --- Medical Records Actions ---
   const addMedicalRecord = (record) => {
     setMedicalRecords((prev) => [
       {
@@ -517,7 +646,6 @@ export const DataProvider = ({ children }) => {
     );
   };
 
-  // --- Appointments Actions ---
   const addAppointment = (appointment) => {
     const isConflict = appointments.some(
       (app) =>
@@ -595,7 +723,9 @@ export const DataProvider = ({ children }) => {
         medicalRecords,
         allSpecialties,
         addUserAccount,
+        toggleDoctorAdminRole,
         updateDoctorProfile,
+        updatePatientProfile,
         deleteUserAccount,
         addClinic,
         updateClinic,

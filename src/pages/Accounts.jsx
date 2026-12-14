@@ -24,14 +24,22 @@ import {
   Stack,
   Alert,
   Autocomplete,
+  FormControlLabel,
+  Switch,
 } from "@mui/material";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 
 export default function Accounts() {
-  const { users, allSpecialties, addUserAccount, deleteUserAccount } =
-    useData();
-  const { user: currentUser } = useAuth();
+  const {
+    users,
+    allSpecialties,
+    addUserAccount,
+    toggleDoctorAdminRole,
+    deleteUserAccount,
+  } = useData();
+  const { user: currentUser, updateCurrentUser } = useAuth();
   const { t, lang } = useLanguage();
   const { confirmAction, showToast } = useConfirm();
 
@@ -42,6 +50,7 @@ export default function Accounts() {
     username: "",
     password: "123",
     role: "doctor",
+    isAdmin: false,
     specialty: "",
     age: 30,
     phone: "0900000000",
@@ -63,6 +72,7 @@ export default function Accounts() {
       username: "",
       password: "123",
       role: "doctor",
+      isAdmin: false,
       specialty: "",
       age: 30,
       phone: "0900000000",
@@ -71,6 +81,24 @@ export default function Accounts() {
     setOpen(false);
     showToast(
       lang === "ar" ? "تم إنشاء الحساب بنجاح" : "Account created successfully",
+      "success",
+    );
+  };
+
+  const handleToggleAdmin = (acc) => {
+    const nextAdminState = !acc.isAdmin;
+    toggleDoctorAdminRole(acc.id);
+    if (acc.username === currentUser?.username) {
+      updateCurrentUser({ isAdmin: nextAdminState });
+    }
+    showToast(
+      nextAdminState
+        ? lang === "ar"
+          ? "تم منح الطبيب صلاحية مدير النظام"
+          : "Admin privileges granted to doctor"
+        : lang === "ar"
+          ? "تم سحب صلاحية مدير النظام من الطبيب"
+          : "Admin privileges revoked from doctor",
       "success",
     );
   };
@@ -115,7 +143,7 @@ export default function Accounts() {
       </Box>
 
       <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
-        <Table sx={{ minWidth: 620 }}>
+        <Table sx={{ minWidth: 680 }}>
           <TableHead>
             <TableRow>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
@@ -139,36 +167,72 @@ export default function Accounts() {
                 <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                   {acc.name}
                 </TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                <TableCell sx={{ whiteSpace: "nowrap" }} dir="ltr">
                   {acc.username}
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
-                  <Chip
-                    label={acc.role.toUpperCase()}
-                    color={roleColor[acc.role] || "default"}
-                    size="small"
-                    sx={{ fontWeight: 700 }}
-                  />
+                  <Stack direction="row" spacing={0.8} alignItems="center">
+                    <Chip
+                      label={acc.role.toUpperCase()}
+                      color={roleColor[acc.role] || "default"}
+                      size="small"
+                      sx={{ fontWeight: 700 }}
+                    />
+                    {acc.role === "doctor" && acc.isAdmin && (
+                      <Chip
+                        label={lang === "ar" ? "+ آدمن" : "+ ADMIN"}
+                        color="primary"
+                        variant="outlined"
+                        size="small"
+                        sx={{ fontWeight: 700 }}
+                      />
+                    )}
+                  </Stack>
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
                   {acc.specialty || "—"}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="error"
-                    startIcon={<DeleteOutlineIcon />}
-                    disabled={acc.username === currentUser?.username}
-                    onClick={() =>
-                      confirmAction({
-                        type: "delete",
-                        onConfirm: () => deleteUserAccount(acc.id),
-                      })
-                    }
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    justifyContent="flex-end"
+                    alignItems="center"
                   >
-                    {t("delete")}
-                  </Button>
+                    {acc.role === "doctor" && (
+                      <Button
+                        size="small"
+                        variant={acc.isAdmin ? "contained" : "outlined"}
+                        color="primary"
+                        startIcon={<AdminPanelSettingsOutlinedIcon />}
+                        onClick={() => handleToggleAdmin(acc)}
+                      >
+                        {acc.isAdmin
+                          ? lang === "ar"
+                            ? "إلغاء الآدمن"
+                            : "Remove Admin"
+                          : lang === "ar"
+                            ? "ترقية لآدمن"
+                            : "Make Admin"}
+                      </Button>
+                    )}
+
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="error"
+                      startIcon={<DeleteOutlineIcon />}
+                      disabled={acc.username === currentUser?.username}
+                      onClick={() =>
+                        confirmAction({
+                          type: "delete",
+                          onConfirm: () => deleteUserAccount(acc.id),
+                        })
+                      }
+                    >
+                      {t("delete")}
+                    </Button>
+                  </Stack>
                 </TableCell>
               </TableRow>
             ))}
@@ -230,7 +294,12 @@ export default function Accounts() {
                 label={t("role")}
                 value={formData.role}
                 onChange={(e) =>
-                  setFormData({ ...formData, role: e.target.value })
+                  setFormData({
+                    ...formData,
+                    role: e.target.value,
+                    isAdmin:
+                      e.target.value === "doctor" ? formData.isAdmin : false,
+                  })
                 }
                 fullWidth
               >
@@ -240,30 +309,52 @@ export default function Accounts() {
               </TextField>
 
               {formData.role === "doctor" && (
-                <Autocomplete
-                  freeSolo
-                  options={allSpecialties}
-                  value={formData.specialty}
-                  onChange={(_, newValue) =>
-                    setFormData({ ...formData, specialty: newValue || "" })
-                  }
-                  onInputChange={(_, newInputValue) =>
-                    setFormData({ ...formData, specialty: newInputValue })
-                  }
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label={t("specialty")}
-                      placeholder={
-                        lang === "ar"
-                          ? "اختر تخصصاً أو اكتب تخصصاً جديداً..."
-                          : "Select or type a custom specialty..."
-                      }
-                      fullWidth
-                      required
-                    />
-                  )}
-                />
+                <>
+                  <Autocomplete
+                    freeSolo
+                    options={allSpecialties}
+                    value={formData.specialty}
+                    onChange={(_, newValue) =>
+                      setFormData({ ...formData, specialty: newValue || "" })
+                    }
+                    onInputChange={(_, newInputValue) =>
+                      setFormData({ ...formData, specialty: newInputValue })
+                    }
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={t("specialty")}
+                        placeholder={
+                          lang === "ar"
+                            ? "اختر تخصصاً أو اكتب تخصصاً جديداً..."
+                            : "Select or type a custom specialty..."
+                        }
+                        fullWidth
+                        required
+                      />
+                    )}
+                  />
+
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={formData.isAdmin}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            isAdmin: e.target.checked,
+                          })
+                        }
+                        color="primary"
+                      />
+                    }
+                    label={
+                      lang === "ar"
+                        ? "منح صلاحية مدير نظام أيضاً (طبيب + آدمن)"
+                        : "Grant System Admin privileges too (Doctor + Admin)"
+                    }
+                  />
+                </>
               )}
             </Stack>
           </DialogContent>

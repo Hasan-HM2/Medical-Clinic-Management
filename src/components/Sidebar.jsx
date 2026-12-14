@@ -25,48 +25,105 @@ export const DRAWER_WIDTH = 260;
 
 export default function Sidebar({ mobileOpen, onClose }) {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const menuByRole = {
-    admin: [
-      { text: t("dashboard"), path: "/", icon: <DashboardIcon /> },
-      { text: t("clinics"), path: "/clinics", icon: <LocalHospitalIcon /> },
-      { text: t("patients"), path: "/patients", icon: <PeopleIcon /> },
-      {
-        text: t("appointments"),
-        path: "/appointments",
-        icon: <EventNoteIcon />,
-      },
-      { text: t("accounts"), path: "/accounts", icon: <ManageAccountsIcon /> },
-    ],
-    doctor: [
-      {
-        text: t("doctorPortal"),
-        path: "/doctor",
-        icon: <MedicalServicesIcon />,
-      },
-      {
-        text: t("doctorProfileMenu"),
-        path: "/doctor/profile",
-        icon: <AccountCircleOutlinedIcon />,
-      },
-    ],
-    patient: [
-      {
-        text: t("patientPortal"),
-        path: "/patient",
-        icon: <CalendarMonthIcon />,
-      },
-    ],
-  };
+  const fullAdminItems = [
+    { text: t("dashboard"), path: "/", icon: <DashboardIcon /> },
+    { text: t("clinics"), path: "/clinics", icon: <LocalHospitalIcon /> },
+    { text: t("patients"), path: "/patients", icon: <PeopleIcon /> },
+    {
+      text: t("appointments"),
+      path: "/appointments",
+      icon: <EventNoteIcon />,
+    },
+    { text: t("accounts"), path: "/accounts", icon: <ManageAccountsIcon /> },
+  ];
 
-  const items = menuByRole[user?.role] || [];
+  // عناصر الإدارة الخاصة بالطبيب المدير (تقتصر على إدارة عياداته ومواعيدها ومرضاها)
+  const clinicAdminItems = [
+    { text: t("dashboard"), path: "/", icon: <DashboardIcon /> },
+    { text: t("clinics"), path: "/clinics", icon: <LocalHospitalIcon /> },
+    { text: t("patients"), path: "/patients", icon: <PeopleIcon /> },
+    {
+      text: t("appointments"),
+      path: "/appointments",
+      icon: <EventNoteIcon />,
+    },
+  ];
+
+  const doctorItems = [
+    {
+      text: t("doctorPortal"),
+      path: "/doctor",
+      icon: <MedicalServicesIcon />,
+    },
+    {
+      text: t("doctorProfileMenu"),
+      path: "/doctor/profile",
+      icon: <AccountCircleOutlinedIcon />,
+    },
+  ];
+
+  const patientItems = [
+    {
+      text: t("patientPortal"),
+      path: "/patient",
+      icon: <CalendarMonthIcon />,
+    },
+    {
+      text: t("patientProfileMenu"),
+      path: "/patient/profile",
+      icon: <AccountCircleOutlinedIcon />,
+    },
+  ];
+
+  const isHybridDoctorAdmin = user?.role === "doctor" && Boolean(user?.isAdmin);
+
+  const primaryItems =
+    user?.role === "admin"
+      ? fullAdminItems
+      : user?.role === "doctor"
+        ? doctorItems
+        : user?.role === "patient"
+          ? patientItems
+          : [];
 
   const handleNavigate = (path) => {
     navigate(path);
     if (onClose) onClose();
+  };
+
+  const renderNavItem = (item) => {
+    const isActive = location.pathname === item.path;
+    return (
+      <ListItemButton
+        key={item.path}
+        onClick={() => handleNavigate(item.path)}
+        sx={{
+          borderRadius: 2.5,
+          mb: 0.8,
+          bgcolor: isActive ? "primary.main" : "transparent",
+          color: isActive ? "#fff" : "#94A3B8",
+          "&:hover": {
+            bgcolor: isActive ? "primary.dark" : "rgba(255,255,255,0.06)",
+            color: "#fff",
+          },
+        }}
+      >
+        <ListItemIcon sx={{ color: "inherit", minWidth: 40 }}>
+          {item.icon}
+        </ListItemIcon>
+        <ListItemText
+          primary={item.text}
+          primaryTypographyProps={{
+            fontWeight: isActive ? 600 : 500,
+            fontSize: "0.95rem",
+          }}
+        />
+      </ListItemButton>
+    );
   };
 
   const drawerContent = (
@@ -123,36 +180,27 @@ export default function Sidebar({ mobileOpen, onClose }) {
       </Typography>
 
       <List sx={{ flexGrow: 1 }}>
-        {items.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <ListItemButton
-              key={item.path}
-              onClick={() => handleNavigate(item.path)}
+        {primaryItems.map(renderNavItem)}
+
+        {isHybridDoctorAdmin && (
+          <>
+            <Divider sx={{ borderColor: "rgba(255,255,255,0.08)", my: 1.5 }} />
+            <Typography
+              variant="caption"
               sx={{
-                borderRadius: 2.5,
-                mb: 0.8,
-                bgcolor: isActive ? "primary.main" : "transparent",
-                color: isActive ? "#fff" : "#94A3B8",
-                "&:hover": {
-                  bgcolor: isActive ? "primary.dark" : "rgba(255,255,255,0.06)",
-                  color: "#fff",
-                },
+                color: "#64748B",
+                fontWeight: 700,
+                px: 2,
+                mb: 1,
+                display: "block",
+                letterSpacing: 1,
               }}
             >
-              <ListItemIcon sx={{ color: "inherit", minWidth: 40 }}>
-                {item.icon}
-              </ListItemIcon>
-              <ListItemText
-                primary={item.text}
-                primaryTypographyProps={{
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: "0.95rem",
-                }}
-              />
-            </ListItemButton>
-          );
-        })}
+              {lang === "ar" ? "إدارة عياداتي" : "CLINIC MANAGEMENT"}
+            </Typography>
+            {clinicAdminItems.map(renderNavItem)}
+          </>
+        )}
       </List>
 
       <Box
