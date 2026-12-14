@@ -8,6 +8,7 @@ import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import { ConfirmProvider } from "./context/ConfirmContext";
 import App from "./App";
 import "./index.css";
+import { Analytics } from "@vercel/analytics/react";
 
 function RootWithTheme() {
   const { dir, emotionCache } = useLanguage();
@@ -38,6 +39,7 @@ function RootWithTheme() {
         <CssBaseline />
         <ConfirmProvider>
           <App />
+          <Analytics />
         </ConfirmProvider>
       </ThemeProvider>
     </CacheProvider>
