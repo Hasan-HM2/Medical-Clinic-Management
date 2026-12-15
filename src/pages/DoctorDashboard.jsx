@@ -159,8 +159,7 @@ export default function DoctorDashboard() {
       bg: "#D1FAE5",
     },
     {
-      title:
-        lang === "ar" ? "إجمالي الكشفيات التقديرية" : "Estimated Earnings",
+      title: lang === "ar" ? "إجمالي الكشفيات التقديرية" : "Estimated Earnings",
       value: `$${stats.estimatedRevenue}`,
       subtitle:
         stats.fee > 0
@@ -184,17 +183,22 @@ export default function DoctorDashboard() {
   ];
 
   return (
-    <Box>
-      <Typography
-        variant="h5"
-        gutterBottom
-        sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
-      >
-        {t("doctorWorkspace")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5 }}>
-        {t("doctorWorkspaceSub")}
-      </Typography>
+    <Box sx={{ width: "100%", minWidth: 0 }}>
+      <Box sx={{ mb: 3.5 }}>
+        <Typography
+          variant="h5"
+          gutterBottom
+          sx={{
+            fontSize: { xs: "1.25rem", sm: "1.5rem" },
+            wordBreak: "break-word",
+          }}
+        >
+          {t("doctorWorkspace")}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t("doctorWorkspaceSub")}
+        </Typography>
+      </Box>
 
       {/* بطاقات الإحصائيات والكشفيات (Doctor KPIs) */}
       <Box
@@ -205,7 +209,7 @@ export default function DoctorDashboard() {
             sm: "repeat(2, 1fr)",
             lg: "repeat(4, 1fr)",
           },
-          gap: 2.5,
+          gap: { xs: 2, sm: 2.5 },
           mb: 3.5,
         }}
       >
@@ -213,14 +217,15 @@ export default function DoctorDashboard() {
           <Paper
             key={idx}
             sx={{
-              p: 2.5,
+              p: { xs: 2, sm: 2.5 },
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               gap: 2,
+              minWidth: 0,
             }}
           >
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="body2"
                 color="text.secondary"
@@ -270,6 +275,7 @@ export default function DoctorDashboard() {
         >
           <TextField
             size="small"
+            fullWidth
             placeholder={
               lang === "ar"
                 ? "بحث باسم المريض، العيادة، أو التاريخ..."
@@ -277,7 +283,7 @@ export default function DoctorDashboard() {
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ minWidth: { md: 320 } }}
+            sx={{ width: { xs: "100%", md: 320 } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -306,7 +312,10 @@ export default function DoctorDashboard() {
       </Paper>
 
       {/* جدول مواعيد الطبيب */}
-      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+      <TableContainer
+        component={Paper}
+        sx={{ width: "100%", overflowX: "auto" }}
+      >
         <Table sx={{ minWidth: 920 }}>
           <TableHead>
             <TableRow>

@@ -430,7 +430,7 @@ export default function PatientMedicalProfile() {
     .join(" — ");
 
   return (
-    <Box>
+    <Box sx={{ width: "100%", minWidth: 0 }}>
       {/* شريط العنوان وأزرار التحكم */}
       <Box
         sx={{
@@ -442,7 +442,7 @@ export default function PatientMedicalProfile() {
           mb: 3.5,
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Button
             variant="text"
             size="small"
@@ -467,7 +467,7 @@ export default function PatientMedicalProfile() {
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
-          sx={{ width: { xs: "100%", sm: "auto" } }}
+          sx={{ width: { xs: "100%", sm: "auto" }, flexShrink: 0 }}
         >
           <Button
             variant="contained"
@@ -475,6 +475,7 @@ export default function PatientMedicalProfile() {
             size="small"
             startIcon={<PictureAsPdfOutlinedIcon />}
             onClick={handleExportPdf}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             {t("downloadPdf")}
           </Button>
@@ -484,6 +485,7 @@ export default function PatientMedicalProfile() {
             size="small"
             startIcon={<EditOutlinedIcon />}
             onClick={() => setEditMedicalOpen(true)}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             {t("editMedicalInfo")}
           </Button>
@@ -491,67 +493,113 @@ export default function PatientMedicalProfile() {
       </Box>
 
       {/* بطاقة معلومات المريض والبيانات الطبية الحيوية */}
-      <Paper sx={{ p: { xs: 2.2, sm: 3 }, mb: 4 }}>
+      <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 4, overflow: "hidden" }}>
         <Box
           sx={{
             display: "flex",
             flexDirection: { xs: "column", md: "row" },
             alignItems: { xs: "flex-start", md: "center" },
             justifyContent: "space-between",
-            gap: 2.5,
+            gap: 2,
             pb: 2.5,
             borderBottom: "1px solid #F1F5F9",
+            minWidth: 0,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: { xs: "flex-start", sm: "center" },
+              gap: { xs: 1.5, sm: 2 },
+              width: "100%",
+              minWidth: 0,
+            }}
+          >
             <Avatar
               sx={{
-                width: { xs: 48, sm: 56 },
-                height: { xs: 48, sm: 56 },
+                width: { xs: 46, sm: 56 },
+                height: { xs: 46, sm: 56 },
                 bgcolor: "primary.main",
-                fontSize: 22,
+                fontSize: { xs: 20, sm: 22 },
                 fontWeight: 700,
+                flexShrink: 0,
               }}
             >
               {patientInfo.name?.charAt(0)}
             </Avatar>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 700, wordBreak: "break-word" }}
+              >
                 {patientInfo.name}
               </Typography>
+
               <Stack
-                direction="row"
-                spacing={1.5}
+                direction={{ xs: "column", sm: "row" }}
+                spacing={{ xs: 0.8, sm: 1.8 }}
                 flexWrap="wrap"
                 useFlexGap
-                sx={{ mt: 0.5, color: "text.secondary" }}
+                sx={{ mt: 0.8, color: "text.secondary" }}
               >
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <PersonOutlineIcon fontSize="small" />
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.6 }}>
+                  <PersonOutlineIcon fontSize="small" sx={{ flexShrink: 0 }} />
                   <Typography variant="body2">
                     {patientInfo.gender === "Male" ? t("male") : t("female")} •{" "}
                     {patientInfo.age} {lang === "ar" ? "سنة" : "yrs"}
                   </Typography>
                 </Box>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <PhoneOutlinedIcon fontSize="small" />
+
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.6 }}>
+                  <PhoneOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
                   <Typography variant="body2" dir="ltr">
                     {patientInfo.phone}
                   </Typography>
                 </Box>
+
                 {fullAddressDisplay && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <LocationOnOutlinedIcon fontSize="small" color="primary" />
-                    <Typography variant="body2">
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 0.6,
+                      minWidth: 0,
+                    }}
+                  >
+                    <LocationOnOutlinedIcon
+                      fontSize="small"
+                      color="primary"
+                      sx={{ mt: 0.2, flexShrink: 0 }}
+                    />
+                    <Typography
+                      variant="body2"
+                      sx={{ wordBreak: "break-word" }}
+                    >
                       {fullAddressDisplay}
                     </Typography>
                   </Box>
                 )}
+
                 {(patientInfo.emergencyContactName ||
                   patientInfo.emergencyContactPhone) && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <ContactPhoneOutlinedIcon fontSize="small" color="error" />
-                    <Typography variant="body2">
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 0.6,
+                      minWidth: 0,
+                    }}
+                  >
+                    <ContactPhoneOutlinedIcon
+                      fontSize="small"
+                      color="error"
+                      sx={{ mt: 0.2, flexShrink: 0 }}
+                    />
+                    <Typography
+                      variant="body2"
+                      sx={{ wordBreak: "break-word" }}
+                    >
                       {patientInfo.emergencyContactName}{" "}
                       {patientInfo.emergencyContactPhone ? (
                         <span dir="ltr">
@@ -573,7 +621,7 @@ export default function PatientMedicalProfile() {
             color="primary"
             size="small"
             dir="ltr"
-            sx={{ fontWeight: 600 }}
+            sx={{ fontWeight: 600, flexShrink: 0 }}
           />
         </Box>
 
@@ -594,10 +642,11 @@ export default function PatientMedicalProfile() {
               display: "flex",
               alignItems: "center",
               gap: 1.5,
+              minWidth: 0,
             }}
           >
-            <BloodtypeIcon sx={{ color: "#DC2626" }} />
-            <Box>
+            <BloodtypeIcon sx={{ color: "#DC2626", flexShrink: 0 }} />
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="caption"
                 color="text.secondary"
@@ -619,10 +668,11 @@ export default function PatientMedicalProfile() {
               display: "flex",
               alignItems: "center",
               gap: 1.5,
+              minWidth: 0,
             }}
           >
-            <WarningAmberIcon sx={{ color: "#D97706" }} />
-            <Box>
+            <WarningAmberIcon sx={{ color: "#D97706", flexShrink: 0 }} />
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="caption"
                 color="text.secondary"
@@ -630,7 +680,11 @@ export default function PatientMedicalProfile() {
               >
                 {t("allergies")}
               </Typography>
-              <Typography variant="subtitle2" fontWeight={700}>
+              <Typography
+                variant="subtitle2"
+                fontWeight={700}
+                sx={{ wordBreak: "break-word" }}
+              >
                 {patientInfo.allergies || "None"}
               </Typography>
             </Box>
@@ -644,10 +698,13 @@ export default function PatientMedicalProfile() {
               display: "flex",
               alignItems: "center",
               gap: 1.5,
+              minWidth: 0,
             }}
           >
-            <MonitorHeartOutlinedIcon sx={{ color: "#0284C7" }} />
-            <Box>
+            <MonitorHeartOutlinedIcon
+              sx={{ color: "#0284C7", flexShrink: 0 }}
+            />
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="caption"
                 color="text.secondary"
@@ -655,7 +712,11 @@ export default function PatientMedicalProfile() {
               >
                 {t("chronicConditions")}
               </Typography>
-              <Typography variant="subtitle2" fontWeight={700}>
+              <Typography
+                variant="subtitle2"
+                fontWeight={700}
+                sx={{ wordBreak: "break-word" }}
+              >
                 {patientInfo.chronicConditions || "None"}
               </Typography>
             </Box>
@@ -664,7 +725,7 @@ export default function PatientMedicalProfile() {
       </Paper>
 
       {/* نموذج إضافة تشخيص ووصفة طبية جديدة */}
-      <Paper sx={{ p: { xs: 2.2, sm: 3 }, mb: 4 }}>
+      <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 4 }}>
         <Typography variant="h6" sx={{ mb: 2.5 }}>
           {t("addMedicalRecord")}
         </Typography>
@@ -738,7 +799,7 @@ export default function PatientMedicalProfile() {
       ) : (
         <Stack spacing={2.5} sx={{ mb: 4 }}>
           {patientRecords.map((rec) => (
-            <Paper key={rec.id} sx={{ p: { xs: 2.2, sm: 3 } }}>
+            <Paper key={rec.id} sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
               <Box
                 sx={{
                   display: "flex",
@@ -794,7 +855,11 @@ export default function PatientMedicalProfile() {
                 )}
               </Box>
 
-              <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1.5 }}>
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                sx={{ mb: 1.5, wordBreak: "break-word" }}
+              >
                 {rec.diagnosis}
               </Typography>
 
@@ -813,6 +878,7 @@ export default function PatientMedicalProfile() {
                     borderRadius: 2,
                     bgcolor: "#F8FAFC",
                     border: "1px solid #E2E8F0",
+                    minWidth: 0,
                   }}
                 >
                   <Box
@@ -829,7 +895,10 @@ export default function PatientMedicalProfile() {
                       {t("prescription")}
                     </Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}
+                  >
                     {rec.prescription || "—"}
                   </Typography>
                 </Box>
@@ -840,6 +909,7 @@ export default function PatientMedicalProfile() {
                     borderRadius: 2,
                     bgcolor: "#F8FAFC",
                     border: "1px solid #E2E8F0",
+                    minWidth: 0,
                   }}
                 >
                   <Typography
@@ -851,7 +921,10 @@ export default function PatientMedicalProfile() {
                   >
                     {t("clinicalNotes")}
                   </Typography>
-                  <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}
+                  >
                     {rec.notes || "—"}
                   </Typography>
                 </Box>
@@ -865,7 +938,10 @@ export default function PatientMedicalProfile() {
       <Typography variant="h6" sx={{ mb: 2 }}>
         {t("appointmentHistory")}
       </Typography>
-      <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+      <TableContainer
+        component={Paper}
+        sx={{ width: "100%", overflowX: "auto" }}
+      >
         <Table sx={{ minWidth: 640 }}>
           <TableHead>
             <TableRow>
