@@ -159,7 +159,8 @@ export default function DoctorDashboard() {
       bg: "#D1FAE5",
     },
     {
-      title: lang === "ar" ? "إجمالي الكشفيات التقديرية" : "Estimated Earnings",
+      title:
+        lang === "ar" ? "إجمالي الكشفيات التقديرية" : "Estimated Earnings",
       value: `$${stats.estimatedRevenue}`,
       subtitle:
         stats.fee > 0
@@ -183,7 +184,7 @@ export default function DoctorDashboard() {
   ];
 
   return (
-    <Box sx={{ width: "100%", minWidth: 0 }}>
+    <Box sx={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
       <Box sx={{ mb: 3.5 }}>
         <Typography
           variant="h5"
@@ -234,11 +235,22 @@ export default function DoctorDashboard() {
               >
                 {card.title}
               </Typography>
-              <Typography variant="h5" fontWeight={800} dir="ltr">
-                {card.value}
+              <Typography variant="h5" fontWeight={800}>
+                <Box
+                  component="span"
+                  dir="ltr"
+                  sx={{ display: "inline-block" }}
+                >
+                  {card.value}
+                </Box>
               </Typography>
               {card.subtitle && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  display="block"
+                  sx={{ mt: 0.3 }}
+                >
                   {card.subtitle}
                 </Typography>
               )}
@@ -283,7 +295,7 @@ export default function DoctorDashboard() {
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ width: { xs: "100%", md: 320 } }}
+            sx={{ flex: { md: "1 1 320px" }, maxWidth: { md: 420 } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -314,7 +326,7 @@ export default function DoctorDashboard() {
       {/* جدول مواعيد الطبيب */}
       <TableContainer
         component={Paper}
-        sx={{ width: "100%", overflowX: "auto" }}
+        sx={{ width: "100%", maxWidth: "100%", overflowX: "auto" }}
       >
         <Table sx={{ minWidth: 920 }}>
           <TableHead>

@@ -33,7 +33,8 @@ export default function Navbar({ onMenuClick }) {
   return (
     <Box
       sx={{
-        minHeight: 70,
+        minHeight: 64,
+        width: "100%",
         bgcolor: "#FFFFFF",
         borderBottom: "1px solid #E2E8F0",
         px: { xs: 1.5, sm: 3, md: 4 },
@@ -50,9 +51,8 @@ export default function Navbar({ onMenuClick }) {
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
         <IconButton
           color="inherit"
-          edge="start"
           onClick={onMenuClick}
-          sx={{ display: { md: "none" }, flexShrink: 0 }}
+          sx={{ display: { md: "none" }, flexShrink: 0, p: 0.8 }}
         >
           <MenuIcon />
         </IconButton>
@@ -118,15 +118,18 @@ export default function Navbar({ onMenuClick }) {
           variant="outlined"
           color="inherit"
           size="small"
-          startIcon={<LogoutIcon />}
           onClick={handleLogout}
           sx={{
             borderColor: "#CBD5E1",
             color: "#475569",
             minWidth: "auto",
-            px: { xs: 1.2, sm: 1.5 },
+            px: { xs: 1, sm: 1.5 },
+            display: "flex",
+            alignItems: "center",
+            gap: { xs: 0, sm: 0.8 },
           }}
         >
+          <LogoutIcon fontSize="small" />
           <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
             {t("logout")}
           </Box>

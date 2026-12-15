@@ -430,7 +430,7 @@ export default function PatientMedicalProfile() {
     .join(" — ");
 
   return (
-    <Box sx={{ width: "100%", minWidth: 0 }}>
+    <Box sx={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
       {/* شريط العنوان وأزرار التحكم */}
       <Box
         sx={{
@@ -458,7 +458,10 @@ export default function PatientMedicalProfile() {
           </Button>
           <Typography
             variant="h5"
-            sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+            sx={{
+              fontSize: { xs: "1.25rem", sm: "1.5rem" },
+              wordBreak: "break-word",
+            }}
           >
             {t("patientMedicalProfile")}
           </Typography>
@@ -467,6 +470,7 @@ export default function PatientMedicalProfile() {
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
+          useFlexGap
           sx={{ width: { xs: "100%", sm: "auto" }, flexShrink: 0 }}
         >
           <Button
@@ -651,11 +655,18 @@ export default function PatientMedicalProfile() {
                 variant="caption"
                 color="text.secondary"
                 fontWeight={600}
+                display="block"
               >
                 {t("bloodType")}
               </Typography>
-              <Typography variant="subtitle1" fontWeight={700} dir="ltr">
-                {patientInfo.bloodType || "—"}
+              <Typography variant="subtitle1" fontWeight={700}>
+                <Box
+                  component="span"
+                  dir="ltr"
+                  sx={{ display: "inline-block" }}
+                >
+                  {patientInfo.bloodType || "—"}
+                </Box>
               </Typography>
             </Box>
           </Box>
@@ -677,6 +688,7 @@ export default function PatientMedicalProfile() {
                 variant="caption"
                 color="text.secondary"
                 fontWeight={600}
+                display="block"
               >
                 {t("allergies")}
               </Typography>
@@ -709,6 +721,7 @@ export default function PatientMedicalProfile() {
                 variant="caption"
                 color="text.secondary"
                 fontWeight={600}
+                display="block"
               >
                 {t("chronicConditions")}
               </Typography>
@@ -940,7 +953,7 @@ export default function PatientMedicalProfile() {
       </Typography>
       <TableContainer
         component={Paper}
-        sx={{ width: "100%", overflowX: "auto" }}
+        sx={{ width: "100%", maxWidth: "100%", overflowX: "auto" }}
       >
         <Table sx={{ minWidth: 640 }}>
           <TableHead>
